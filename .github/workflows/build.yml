@@ -46,16 +46,17 @@ jobs:
           head -n 40 build/out/fstree.txt
           echo "…"
           grep -c . build/out/fstree.txt
+      - name: Артефакт образа (плоско, одним каталогом)
+        run: |
+          mkdir -p build/image-art
+          cp build/out/rootfs.ubi build/out/fstree.txt build/out/BUILD-INFO.txt \
+             build/dl/author/Image build/dl/author/vk-mini-a113x.dtb build/image-art/
+          ls -la build/image-art
       - uses: actions/upload-artifact@v4
         with:
           name: image
           retention-days: 14
-          path: |
-            build/out/rootfs.ubi
-            build/out/fstree.txt
-            build/out/BUILD-INFO.txt
-            build/dl/author/Image
-            build/dl/author/vk-mini-a113x.dtb
+          path: build/image-art/*
 
   flasher:
     name: Прошивальщик для macOS (universal, кросс-сборка на Linux)
