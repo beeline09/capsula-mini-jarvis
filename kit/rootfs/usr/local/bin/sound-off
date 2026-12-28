@@ -1,0 +1,6 @@
+#!/bin/sh
+# sound-off — заглушить колонку, не трогая громкость Джарвиса (Master): выключается выход Playback.
+amixer -c 0 sset Playback 0% >/dev/null 2>&1
+alsactl store 2>/dev/null
+echo "Master:   $(amixer -c 0 sget Master | sed -n "s/.*\[\([0-9]*\)%\].*/\1/p" | head -1) %"
+echo "Playback: $(amixer -c 0 sget Playback | sed -n "s/.*\[\([0-9]*\)%\].*/\1/p" | head -1) %"

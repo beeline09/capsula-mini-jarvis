@@ -1,0 +1,173 @@
+name: build
+
+# Конвейер комплекта: всё собирается здесь при каждом пуше, на компьютере устанавливающего —
+# ничего. Образ и помощники — на раннере arm64 (та же архитектура, что у колонки), прошивальщик
+# и capsula-jb — на macOS (universal: Apple Silicon и Intel), упаковка и релиз — отдельно.
+#
+#   пуш в main  → катящийся prerelease «nightly»
+#   тег v*      → обычный релиз
+#   pull_request → только сборка и проверки
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  BUILD_DIR: build/out
+
+jobs:
+  image:
+    name: Образ rootfs.ubi и помощники (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Сборка (fetch → ecapa → jarvisd → helpers → image)
+        env:
+          DOCKER_BUILD_ARGS: --load --cache-from type=gha --cache-to type=gha,mode=max
+        run: sh tools/build.sh
+      - name: Проверка образа ядром (nandsim → UBI → UBIFS)
+        run: bash tools/mount-test.sh build/out/rootfs.ubi
+      - name: Краткие сведения
+        run: |
+          cat build/out/BUILD-INFO.txt
+          head -n 40 build/out/fstree.txt
+          echo "…"
+          grep -c . build/out/fstree.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          retention-days: 14
+          path: |
+            build/out/rootfs.ubi
+            build/out/fstree.txt
+            build/out/BUILD-INFO.txt
+            build/dl/author/Image
+            build/dl/author/vk-mini-a113x.dtb
+
+  flasher:
+    name: Прошивальщик для macOS (universal)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Тесты прошивальщика
+        working-directory: flasher
+        run: cargo test --locked
+      - name: capsula-flash (aarch64 + x86_64 → universal)
+        working-directory: flasher
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir -p ../build/universal
+          lipo -create -output ../build/universal/capsula-flash \
+            target/aarch64-apple-darwin/release/capsula-flash target/x86_64-apple-darwin/release/capsula-flash
+      - name: capsula-jb из LibreCapsula/capsula-jb (закреплённая ревизия)
+        run: |
+          REV="$(sed -n 's/.*rev = "\([0-9a-f]*\)".*/\1/p' flasher/Cargo.toml | head -n 1)"
+          git clone -q https://github.com/LibreCapsula/capsula-jb.git /tmp/capsula-jb
+          git -C /tmp/capsula-jb checkout -q "$REV"
+          cd /tmp/capsula-jb
+          cargo build --release --locked -p jb-cli --target aarch64-apple-darwin
+          cargo build --release --locked -p jb-cli --target x86_64-apple-darwin
+          lipo -create -output "$GITHUB_WORKSPACE/build/universal/capsula-jb" \
+            target/aarch64-apple-darwin/release/capsula-jb target/x86_64-apple-darwin/release/capsula-jb
+      - name: Проверка
+        run: |
+          file build/universal/*
+          build/universal/capsula-flash --version
+          build/universal/capsula-flash --fw /dev/null plan 2>&1 | head -n 3 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flasher
+          retention-days: 14
+          path: build/universal/*
+
+  kit:
+    name: Упаковка комплекта
+    needs: [image, flasher]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image
+          path: build/image
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flasher
+          path: build/flasher
+      - id: ver
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == tag ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-nightly.$(date -u +%Y%m%d).${GITHUB_SHA::7}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"; echo "$V"
+      - name: Пробный прогон установщика на фиктивном комплекте (без железа)
+        run: |
+          # сам установщик из репозитория + пустышки вместо бинарников: сценарий должен пройти целиком
+          D=$(mktemp -d); mkdir -p "$D/kit/bin" "$D/kit/fw" "$D/kit/macos" "$D/dl"
+          cp macos/install.sh "$D/kit/macos/"; cp macos/install.command "$D/kit/"; echo "# r" > "$D/kit/README.md"
+          printf '#!/bin/sh\necho "capsula-flash 0 (dry)"\n' > "$D/kit/bin/capsula-flash"; cp "$D/kit/bin/capsula-flash" "$D/kit/bin/capsula-jb"; chmod +x "$D/kit/bin/"*
+          echo x > "$D/kit/fw/Image"; echo x > "$D/kit/fw/vk-mini-a113x.dtb"; echo x > "$D/kit/fw/rootfs.ubi"
+          (cd "$D/kit" && sha256sum bin/* fw/* > SHA256SUMS.txt)
+          KIT_DOWNLOADS="$D/dl" bash "$D/kit/macos/install.sh" --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" --tz Europe/Moscow < /dev/null > "$D/run.log" 2>&1
+          grep -q "установлен" "$D/run.log" && echo "установщик: сценарий пройден" || { cat "$D/run.log"; exit 1; }
+          KIT_DOWNLOADS="$D/dl" bash "$D/kit/macos/install.sh" --wifi --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" < /dev/null > "$D/run-wifi.log" 2>&1
+          grep -q "alpine-env" "$D/run-wifi.log" && echo "режим --wifi: сценарий пройден" || { cat "$D/run-wifi.log"; exit 1; }
+      - name: zip + sha256
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          sh tools/package.sh build/kit "$V" build/image/rootfs.ubi build/image/Image build/image/vk-mini-a113x.dtb \
+            build/flasher/capsula-flash build/flasher/capsula-jb
+          cp build/image/BUILD-INFO.txt build/image/fstree.txt build/kit/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit
+          retention-days: 14
+          path: build/kit/*
+
+  release:
+    name: Релиз
+    needs: kit
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit
+          path: build/kit
+      - name: Публикация
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.kit.outputs.version }}
+        run: |
+          cd build/kit
+          if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
+            gh release create "$GITHUB_REF_NAME" --title "Jarvis для VK Capsula Mini $V" \
+              --notes "Готовый комплект: образ собран конвейером из $(echo "$GITHUB_SHA" | cut -c1-7). Установка: bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/beeline09/capsula-mini-jarvis/main/install.sh)\" $GITHUB_REF_NAME" \
+              "capsula-mini-jarvis_$V-macos.zip" "capsula-mini-jarvis_$V-macos.zip.sha256" BUILD-INFO.txt fstree.txt
+          else
+            gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "nightly (сборка из main)" \
+              --notes "Катящийся prerelease: пересобирается при каждом пуше в main. Для установки стабильной версии запускайте install.sh без CHANNEL=nightly."
+            gh release upload nightly --clobber "capsula-mini-jarvis_$V-macos.zip" "capsula-mini-jarvis_$V-macos.zip.sha256" BUILD-INFO.txt fstree.txt
+            gh release edit nightly --prerelease --latest=false >/dev/null
+            # старые архивы того же prerelease убираются: остаётся последний
+            gh release view nightly --json assets --jq '.assets[].name' | grep -E '^capsula-mini-jarvis_.*-macos\.zip(\.sha256)?$' | grep -v "_$V-macos" | while read -r a; do gh release delete-asset nightly "$a" -y >/dev/null; done
+          fi

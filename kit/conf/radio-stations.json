@@ -1,0 +1,706 @@
+{
+  "default_station": "Черкес ФМ",
+  "volume": 100,
+  "stations": [
+    {
+      "name": "Черкес ФМ",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fstream.cherkes.fm%2Fcherkes481.aacp",
+      "genre": "Кавказ, поп, народная музыка",
+      "aliases": "черкес,черкес фм,черкесфм,черкесская станция,cherkes",
+      "upstream": "https://stream.cherkes.fm/cherkes481.aacp"
+    },
+    {
+      "name": "Черкес ФМ резерв",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fstream2.cherkes.fm%2Fcherkes481.aacp",
+      "genre": "Кавказ, поп, народная музыка — резервный поток",
+      "aliases": "черкес резерв,черкес фм резерв,черкес фм 2,второй черкес,запасной черкес",
+      "upstream": "https://stream2.cherkes.fm/cherkes481.aacp"
+    },
+    {
+      "name": "Европа Плюс",
+      "url": "http://ep128server.streamr.ru:8030/ep128",
+      "genre": "поп, хиты",
+      "aliases": "европа,европа плюс москвы,europa plus",
+      "upstream": null
+    },
+    {
+      "name": "Русское Радио",
+      "url": "https://rusradio.hostingradio.ru/rusradio128.mp3",
+      "genre": "русский поп, хиты",
+      "aliases": "русское,rusradio,русское радио москвы",
+      "upstream": null
+    },
+    {
+      "name": "DFM",
+      "url": "https://dfm.hostingradio.ru/dfm128.mp3",
+      "genre": "танцевальная музыка, поп",
+      "aliases": "дфм,ди эф эм,dfm москвы,дфм москвы",
+      "upstream": null
+    },
+    {
+      "name": "Хит FM",
+      "url": "https://hitfm.hostingradio.ru/hitfm128.mp3",
+      "genre": "поп, хиты",
+      "aliases": "хит,хит фм,хит радио,hit fm",
+      "upstream": null
+    },
+    {
+      "name": "Ретро FM",
+      "url": "http://retroserver.streamr.ru:8043/retro128",
+      "genre": "ретро, 80-е, 90-е",
+      "aliases": "ретро,ретро фм,retro fm",
+      "upstream": null
+    },
+    {
+      "name": "НАШЕ Радио",
+      "url": "http://nashe1.hostingradio.ru/nashe-128.mp3",
+      "genre": "рок",
+      "aliases": "наше,наша радио,наше радио москвы",
+      "upstream": null
+    },
+    {
+      "name": "Rock FM",
+      "url": "http://nashe1.hostingradio.ru/rock-128.mp3",
+      "genre": "рок",
+      "aliases": "рок fm,рокфм,рок радио,rock fm",
+      "upstream": null
+    },
+    {
+      "name": "Радио Максимум",
+      "url": "http://maximum.hostingradio.ru/maximum128.mp3",
+      "genre": "рок, хиты",
+      "aliases": "максимум,радио максимум,maximum",
+      "upstream": null
+    },
+    {
+      "name": "Авторадио",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fonline-2.gkvr.ru%3A8000%2Favtoradio_vld_64.aac",
+      "genre": "поп, хиты",
+      "aliases": "авторадио москвы,авто радио,avtoradio",
+      "upstream": "http://online-2.gkvr.ru:8000/avtoradio_vld_64.aac"
+    },
+    {
+      "name": "Юмор FM",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fpub0101.101.ru%3A8000%2Fstream%2Fair%2Faac%2F64%2F102",
+      "genre": "юмор, развлекательная",
+      "aliases": "юмор,юмор фм,юмор радио,humor fm",
+      "upstream": "http://pub0101.101.ru:8000/stream/air/aac/64/102"
+    },
+    {
+      "name": "Радио Шансон",
+      "url": "http://chanson.hostingradio.ru:8041/chanson256.mp3",
+      "genre": "шансон",
+      "aliases": "шансон,шансон радио,chanson",
+      "upstream": null
+    },
+    {
+      "name": "Дорожное радио",
+      "url": "http://dorognoe.hostingradio.ru:8000/dorognoe",
+      "genre": "поп, хиты",
+      "aliases": "дорожное,дорожное радио москвы,dorognoe",
+      "upstream": null
+    },
+    {
+      "name": "Радио 7",
+      "url": "http://radio7server.streamr.ru:8040/radio7256.mp3",
+      "genre": "поп, хиты",
+      "aliases": "радио семь,семерка,радио 7 на семи холмах,radio 7",
+      "upstream": null
+    },
+    {
+      "name": "Радио Монте-Карло",
+      "url": "https://montecarlo.hostingradio.ru/montecarlo128.mp3",
+      "genre": "классические хиты, лаунж",
+      "aliases": "монте карло,монте карло радио,monte carlo",
+      "upstream": null
+    },
+    {
+      "name": "Радио Jazz",
+      "url": "http://jazz.streamr.ru/jazz-128.mp3",
+      "genre": "джаз",
+      "aliases": "джаз,jazz,джаз 89 1",
+      "upstream": null
+    },
+    {
+      "name": "Radio Record",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Frr_main96.aacp",
+      "genre": "танцевальная музыка, электронная",
+      "aliases": "рекорд,радио рекорд,record",
+      "upstream": "http://radiorecord.hostingradio.ru/rr_main96.aacp"
+    },
+    {
+      "name": "Новое Радио",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fstream.newradio.ru%2Fmoscow.novoe.aacp",
+      "genre": "поп, хиты",
+      "aliases": "новое,newradio,новое радио москвы",
+      "upstream": "http://stream.newradio.ru/moscow.novoe.aacp"
+    },
+    {
+      "name": "Маруся ФМ",
+      "url": "https://listen.vdfm.ru:8000/marusya",
+      "genre": "танцевальная музыка",
+      "aliases": "маруся,маруська,marusya",
+      "upstream": null
+    },
+    {
+      "name": "Радио Ваня",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Ficecast-radiovanya.cdnvideo.ru%2Fradiovanya",
+      "genre": "поп, юмор",
+      "aliases": "ваня,вани,радио ваня,vanya",
+      "upstream": "https://icecast-radiovanya.cdnvideo.ru/radiovanya"
+    },
+    {
+      "name": "Радио Дача",
+      "url": "http://listen13.vdfm.ru:8000/dacha",
+      "genre": "поп, хиты",
+      "aliases": "дача,дача радио,радио дача",
+      "upstream": null
+    },
+    {
+      "name": "Кекс FM",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdorognoe.hostingradio.ru%2Fkeksfm64.aac",
+      "genre": "развлекательная, хиты",
+      "aliases": "кекс,кекс фм,keks",
+      "upstream": "https://dorognoe.hostingradio.ru/keksfm64.aac"
+    },
+    {
+      "name": "Capital FM",
+      "url": "http://icecast.vgtrk.cdnvideo.ru/capitalfmmp3",
+      "genre": "поп, хиты",
+      "aliases": "капитал,капитал фм,capital",
+      "upstream": null
+    },
+    {
+      "name": "Радио МИР",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Ficecast-mirtv.cdnvideo.ru%2Fradio_mir_256",
+      "genre": "поп, хиты",
+      "aliases": "мир,мир радио",
+      "upstream": "https://icecast-mirtv.cdnvideo.ru/radio_mir_256"
+    },
+    {
+      "name": "Детское радио",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fpub0101.101.ru%2Fstream%2Fair%2Faac%2F64%2F199",
+      "genre": "детская",
+      "aliases": "детское,дети,детям,детские песни",
+      "upstream": "https://pub0101.101.ru/stream/air/aac/64/199"
+    },
+    {
+      "name": "Зайцев FM",
+      "url": "https://abs.zaycev.fm/club128k",
+      "genre": "танцевальная музыка, хиты",
+      "aliases": "зайцев,зайцев фм,зайцев радио,zaycev",
+      "upstream": null
+    },
+    {
+      "name": "Зайцев FM Поп",
+      "url": "https://abs.zaycev.fm/pop128k",
+      "genre": "поп",
+      "aliases": "зайцев поп",
+      "upstream": null
+    },
+    {
+      "name": "Зайцев FM Relax",
+      "url": "https://abs.zaycev.fm/relax128k",
+      "genre": "relax, chillout",
+      "aliases": "зайцев релакс",
+      "upstream": null
+    },
+    {
+      "name": "Зайцев FM Рок",
+      "url": "https://abs.zaycev.fm/rock128k",
+      "genre": "рок",
+      "aliases": "зайцев рок",
+      "upstream": null
+    },
+    {
+      "name": "Радио Воскресенье",
+      "url": "http://217.24.181.164:8000/stream.mp3",
+      "genre": "рок, классика рока",
+      "aliases": "воскресенье,воскресение",
+      "upstream": null
+    },
+    {
+      "name": "Серебряный дождь",
+      "url": "http://213.59.4.27:8000/silver128.mp3",
+      "genre": "разговорная, музыка",
+      "aliases": "серебряный дождь,серебрянка,silver rain",
+      "upstream": null
+    },
+    {
+      "name": "Радио Звезда",
+      "url": "https://icecast-zvezda.mediacdn.ru/radio/zvezda/zvezda_128",
+      "genre": "новости, разговорная, патриотическая",
+      "aliases": "звезда,радио звезда москвы",
+      "upstream": null
+    },
+    {
+      "name": "Радио Спутник",
+      "url": "https://icecast-rian.cdnvideo.ru/voicerus",
+      "genre": "новости, разговорная",
+      "aliases": "спутник,sputnik",
+      "upstream": null
+    },
+    {
+      "name": "Милицейская волна",
+      "url": "http://radiomv.hostingradio.ru/radiomv128.mp3",
+      "genre": "шансон, разговорная",
+      "aliases": "милицейская,милиция,полицейская волна",
+      "upstream": null
+    },
+    {
+      "name": "Красная Армия",
+      "url": "https://live.rzs.ru/ka.128.mp3",
+      "genre": "военные песни, патриотическая",
+      "aliases": "красная армия радио,red army",
+      "upstream": null
+    },
+    {
+      "name": "Вести FM",
+      "url": "http://icecast.vgtrk.cdnvideo.ru/vestifm_mp3_192kbps",
+      "genre": "новости",
+      "aliases": "вести,вести фм,vesti",
+      "upstream": null
+    },
+    {
+      "name": "Радио Маяк",
+      "url": "http://icecast.vgtrk.cdnvideo.ru/mayakfm_mp3_192kbps",
+      "genre": "новости, разговорная",
+      "aliases": "маяк,mayak",
+      "upstream": null
+    },
+    {
+      "name": "Радио России",
+      "url": "http://icecast.vgtrk.cdnvideo.ru/rrzonam_mp3_128kbps",
+      "genre": "новости, разговорная",
+      "aliases": "россия,радио россии",
+      "upstream": null
+    },
+    {
+      "name": "Комсомольская правда",
+      "url": "http://kpradio.hostingradio.ru:8000/russia.radiokp128.mp3",
+      "genre": "новости, разговорная",
+      "aliases": "кп,комсомолка,kp",
+      "upstream": null
+    },
+    {
+      "name": "Бизнес FM",
+      "url": "https://bfm.hostingradio.ru/bfm256.mp3",
+      "genre": "новости, бизнес",
+      "aliases": "бизнес,бфм,business fm",
+      "upstream": null
+    },
+    {
+      "name": "Говорит Москва",
+      "url": "https://media.govoritmoskva.ru/radio/rufm.mp3",
+      "genre": "новости, разговорная",
+      "aliases": "говорит москва,москва говорит",
+      "upstream": null
+    },
+    {
+      "name": "Радио Культура",
+      "url": "http://icecast.vgtrk.cdnvideo.ru/kulturafm_mp3_192kbps",
+      "genre": "культура, классика, разговорная",
+      "aliases": "культура,kultura",
+      "upstream": null
+    },
+    {
+      "name": "Радио Орфей",
+      "url": "http://orfeyfm.hostingradio.ru:8034/orfeyfm192.mp3",
+      "genre": "классика",
+      "aliases": "орфей,классическая музыка,orpheus",
+      "upstream": null
+    },
+    {
+      "name": "Радио Юность",
+      "url": "http://icecast-vgtrk.cdnvideo.ru/unost_mp3_192kbps",
+      "genre": "молодёжная, музыка",
+      "aliases": "юность,youth",
+      "upstream": null
+    },
+    {
+      "name": "Радио Книга",
+      "url": "http://bookradio.hostingradio.ru:8069/fm",
+      "genre": "аудиокниги",
+      "aliases": "книга,аудиокнига,книги",
+      "upstream": null
+    },
+    {
+      "name": "Искатель",
+      "url": "http://iskatel.hostingradio.ru:8015/iskatel-128.mp3",
+      "genre": "аудиокниги, фантастика",
+      "aliases": "искатель,seeker",
+      "upstream": null
+    },
+    {
+      "name": "Модель для сборки",
+      "url": "http://mds-station.com:8000/mds",
+      "genre": "аудиокниги, фантастика",
+      "aliases": "модель для сборки,модель сборки,мдс",
+      "upstream": null
+    },
+    {
+      "name": "Радио Фантастики",
+      "url": "https://listen6.myradio24.com/55699",
+      "genre": "аудиокниги, фантастика",
+      "aliases": "фантастика",
+      "upstream": null
+    },
+    {
+      "name": "Питер FM",
+      "url": "http://icecast-piterfm.cdnvideo.ru/piterfm",
+      "genre": "поп, хиты, Санкт-Петербург",
+      "aliases": "питер,санкт петербург,piter",
+      "upstream": null
+    },
+    {
+      "name": "Anon.FM",
+      "url": "https://icecast.anon.fm/radio",
+      "genre": "аниме, электронная",
+      "aliases": "анон,anon",
+      "upstream": null
+    },
+    {
+      "name": "Русский Рок",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Frock.volna.top%2FRusRock",
+      "genre": "русский рок",
+      "aliases": "рок",
+      "upstream": "http://rock.volna.top/RusRock"
+    },
+    {
+      "name": "Ретро Хит",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fretro.volna.top%2FRetro",
+      "genre": "ретро, хиты",
+      "aliases": "ретро хит",
+      "upstream": "http://retro.volna.top/Retro"
+    },
+    {
+      "name": "Радио Кафе",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fcafe.volna.top%2FCafe",
+      "genre": "лаунж, chillout",
+      "aliases": "кафе,cafe",
+      "upstream": "http://cafe.volna.top/Cafe"
+    },
+    {
+      "name": "Русский Хит",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fair2.volna.top%2FRusHit-MSK",
+      "genre": "русский поп, хиты",
+      "aliases": "русский хит",
+      "upstream": "https://air2.volna.top/RusHit-MSK"
+    },
+    {
+      "name": "Русская Волна",
+      "url": "https://ru2.volna.top/RuWave48",
+      "genre": "русский поп",
+      "aliases": "русская волна",
+      "upstream": null
+    },
+    {
+      "name": "Радио Рекорд Russian Mix",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Frus96.aacp",
+      "genre": "русский поп, танцевальная",
+      "aliases": "рекорд рус микс,russian mix",
+      "upstream": "http://radiorecord.hostingradio.ru/rus96.aacp"
+    },
+    {
+      "name": "Радио Рекорд Trancemission",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Ftm96.aacp",
+      "genre": "транс",
+      "aliases": "трансмиссия,trancemission",
+      "upstream": "http://radiorecord.hostingradio.ru/tm96.aacp"
+    },
+    {
+      "name": "Радио Рекорд Нафталин FM",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Fnaft96.aacp",
+      "genre": "ретро, 90-е",
+      "aliases": "нафталин",
+      "upstream": "http://radiorecord.hostingradio.ru/naft96.aacp"
+    },
+    {
+      "name": "Радио Рекорд Супердискотека 90-х",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Fsd9096.aacp",
+      "genre": "диско, 90-е",
+      "aliases": "супердискотека,дискотека 90 х",
+      "upstream": "http://radiorecord.hostingradio.ru/sd9096.aacp"
+    },
+    {
+      "name": "DFM Дискач 90-х",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-disc90.hostingradio.ru%2Fdisc9096.aacp",
+      "genre": "диско, 90-е",
+      "aliases": "дискач,дискач 90 х",
+      "upstream": "https://dfm-disc90.hostingradio.ru/disc9096.aacp"
+    },
+    {
+      "name": "DFM Russian Dance",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-dfmrusdance.hostingradio.ru%2Fdfmrusdance96.aacp",
+      "genre": "танцевальная",
+      "aliases": "dfm дэнс,русский дэнс",
+      "upstream": "https://dfm-dfmrusdance.hostingradio.ru/dfmrusdance96.aacp"
+    },
+    {
+      "name": "DFM Vocal Trance",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-trance.hostingradio.ru%2Ftrance96.aacp",
+      "genre": "транс",
+      "aliases": "вокал транс",
+      "upstream": "https://dfm-trance.hostingradio.ru/trance96.aacp"
+    },
+    {
+      "name": "DFM Russian Gold",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-russiangold.hostingradio.ru%2Frussiangold96.aacp",
+      "genre": "русский поп, хиты 2000-х",
+      "aliases": "dfm голд",
+      "upstream": "https://dfm-russiangold.hostingradio.ru/russiangold96.aacp"
+    },
+    {
+      "name": "Ретро FM 80е",
+      "url": "http://retro80.hostingradio.ru:8025/retro80-128.mp3",
+      "genre": "ретро, 80-е",
+      "aliases": "ретро 80,восьмидесятые",
+      "upstream": null
+    },
+    {
+      "name": "Ретро FM 90е",
+      "url": "http://retro90.hostingradio.ru:8025/retro90-128.mp3",
+      "genre": "ретро, 90-е",
+      "aliases": "ретро 90,девяностые",
+      "upstream": null
+    },
+    {
+      "name": "Русское Радио: Русский Рок",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Frr-russkijrok.hostingradio.ru%2Frusskijrok96.aacp",
+      "genre": "русский рок",
+      "aliases": "русское радио русский рок",
+      "upstream": "https://rr-russkijrok.hostingradio.ru/russkijrok96.aacp"
+    },
+    {
+      "name": "Русское Радио: Золотой граммофон",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Frr-zolotoigrammofon.hostingradio.ru%2Fzolotoigrammofon96.aacp",
+      "genre": "русский поп, хиты",
+      "aliases": "золотой граммофон",
+      "upstream": "http://rr-zolotoigrammofon.hostingradio.ru/zolotoigrammofon96.aacp"
+    },
+    {
+      "name": "Русское Радио: Родные Нулевые",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Frr-00.hostingradio.ru%2Frr0096.aacp",
+      "genre": "русский поп, 2000-е",
+      "aliases": "нулевые,родные нулевые",
+      "upstream": "https://rr-00.hostingradio.ru/rr0096.aacp"
+    },
+    {
+      "name": "101.RU: Дискотека СССР",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fpub0201.101.ru%2Fstream%2Fpro%2Faac%2F64%2F144",
+      "genre": "ретро, советская",
+      "aliases": "дискотека ссср,ссср",
+      "upstream": "https://pub0201.101.ru/stream/pro/aac/64/144"
+    },
+    {
+      "name": "101.RU: ВИА СССР",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fpub0101.101.ru%2Fstream%2Fpro%2Faac%2F64%2F36",
+      "genre": "советская эстрада",
+      "aliases": "виа,виа ссср",
+      "upstream": "https://pub0101.101.ru/stream/pro/aac/64/36"
+    },
+    {
+      "name": "Инструментальный джаз",
+      "url": "https://jfm1.hostingradio.ru:14536/ijstream.mp3",
+      "genre": "джаз, инструментал",
+      "aliases": "инструментальный",
+      "upstream": null
+    },
+    {
+      "name": "Радио Jazz Vocals",
+      "url": "http://jfm1.hostingradio.ru:14536/jvstream.mp3",
+      "genre": "джаз, вокал",
+      "aliases": "вокальный джаз,jazz vocals,джаз вокал",
+      "upstream": null
+    },
+    {
+      "name": "Radio Monte Carlo: Bossa Nova",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fmc-mcbossa.hostingradio.ru%2Fmcbossa96.aacp",
+      "genre": "босса-нова",
+      "aliases": "босса,босса нова,monte carlo bossa",
+      "upstream": "https://mc-mcbossa.hostingradio.ru/mcbossa96.aacp"
+    },
+    {
+      "name": "Enigmatic 3 — Magnetic Chillout",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradio.enigmatic.su%3A8050%2Fradio",
+      "genre": "chillout, эмбиент",
+      "aliases": "энигма,enigmatic",
+      "upstream": "http://radio.enigmatic.su:8050/radio"
+    },
+    {
+      "name": "Спокойное радио",
+      "url": "https://listen1.myradio24.com/6262",
+      "genre": "спокойная, relax",
+      "aliases": "спокойное",
+      "upstream": null
+    },
+    {
+      "name": "Старое радио",
+      "url": "http://195.91.237.50:8000/ices64",
+      "genre": "старое, ретро",
+      "aliases": "старое",
+      "upstream": null
+    },
+    {
+      "name": "Рок-Атака",
+      "url": "https://myradio24.org/rockataka",
+      "genre": "рок, альтернатива",
+      "aliases": "рок атака",
+      "upstream": null
+    },
+    {
+      "name": "Высоцкий",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Frr-vysockij.hostingradio.ru%2Fvysockij96.aacp",
+      "genre": "шансон, бардовская",
+      "aliases": "высоцкий,владимир высоцкий",
+      "upstream": "https://rr-vysockij.hostingradio.ru/vysockij96.aacp"
+    },
+    {
+      "name": "Ностальгия — Дорожное радио",
+      "url": "http://stream1.hostingradio.ru:8010/19_mp3_128",
+      "genre": "ретро, ностальгия",
+      "aliases": "ностальгия",
+      "upstream": null
+    },
+    {
+      "name": "Radio Chocolate",
+      "url": "http://choco.hostingradio.ru:10010/fm",
+      "genre": "лаунж, chillout",
+      "aliases": "шоколад,chocolate",
+      "upstream": null
+    },
+    {
+      "name": "Радио Рекорд Remix",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Frmx96.aacp",
+      "genre": "танцевальная",
+      "aliases": "ремикс,рекорд ремикс",
+      "upstream": "http://radiorecord.hostingradio.ru/rmx96.aacp"
+    },
+    {
+      "name": "Record Chill-Out",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fradiorecord.hostingradio.ru%2Fchil96.aacp",
+      "genre": "chillout",
+      "aliases": "рекорд чилаут",
+      "upstream": "https://radiorecord.hostingradio.ru/chil96.aacp"
+    },
+    {
+      "name": "Новогоднее радио",
+      "url": "https://s3.radiostreams.ru/novogodneeradio",
+      "genre": "новогодняя, праздничная",
+      "aliases": "новый год,новогодние песни,праздничная",
+      "upstream": null
+    },
+    {
+      "name": "Made In Russia Dance Radio",
+      "url": "https://listen7.myradio24.com/9083",
+      "genre": "танцевальная",
+      "aliases": "made in russia",
+      "upstream": null
+    },
+    {
+      "name": "DFM Tech House",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-techhouse.hostingradio.ru%2Ftechhouse96.aacp",
+      "genre": "хаус",
+      "aliases": "тех хаус",
+      "upstream": "https://dfm-techhouse.hostingradio.ru/techhouse96.aacp"
+    },
+    {
+      "name": "DFM THE PRODIGY",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fdfm-prodigy.hostingradio.ru%2Fprodigy96.aacp",
+      "genre": "электронная, рок",
+      "aliases": "продиджи,prodigy",
+      "upstream": "https://dfm-prodigy.hostingradio.ru/prodigy96.aacp"
+    },
+    {
+      "name": "Хит FM Стопудовый хит",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fhitfm-hit100pud.hostingradio.ru%2Fhit100pud96.aacp",
+      "genre": "поп, хиты",
+      "aliases": "стопудовый хит",
+      "upstream": "https://hitfm-hit100pud.hostingradio.ru/hit100pud96.aacp"
+    },
+    {
+      "name": "Monte Carlo Gold Collection",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fmontecarlo.hostingradio.ru%2Fmcgold96.aacp",
+      "genre": "классические хиты",
+      "aliases": "монте карло голд",
+      "upstream": "http://montecarlo.hostingradio.ru/mcgold96.aacp"
+    },
+    {
+      "name": "Best Deep FM",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fmyradio24.org%2F5129_320",
+      "genre": "электронная, deep",
+      "aliases": "бест дип",
+      "upstream": "http://myradio24.org/5129_320"
+    },
+    {
+      "name": "Enigmatic Immersion",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradio.enigmatic.su%3A8040%2Fradio",
+      "genre": "эмбиент, медитация",
+      "aliases": "энигма иммерсия",
+      "upstream": "http://radio.enigmatic.su:8040/radio"
+    },
+    {
+      "name": "101.RU: ДДТ",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fpub0101.101.ru%2Fstream%2Fpro%2Faac%2F64%2F112",
+      "genre": "русский рок",
+      "aliases": "ддт",
+      "upstream": "https://pub0101.101.ru/stream/pro/aac/64/112"
+    },
+    {
+      "name": "Хип-хоп радио",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Ftntradio.hostingradio.ru%3A8027%2Fhhr128.mp3",
+      "genre": "хип-хоп",
+      "aliases": "хип хоп,hip hop",
+      "upstream": "https://tntradio.hostingradio.ru:8027/hhr128.mp3"
+    },
+    {
+      "name": "1000 HITS RADIO",
+      "url": "https://stream.1000hit.ru:8000/stream128",
+      "genre": "поп, хиты",
+      "aliases": "1000 хитов,тысяча хитов",
+      "upstream": null
+    },
+    {
+      "name": "Радио Эрмитаж",
+      "url": "https://hermitage.hostingradio.ru/hermitage128.mp3",
+      "genre": "джаз, блюз, Санкт-Петербург",
+      "aliases": "эрмитаж,hermitage",
+      "upstream": null
+    },
+    {
+      "name": "Радио Советская эстрада",
+      "url": "https://evcast.mediacp.eu:2075/stream",
+      "genre": "советская эстрада",
+      "aliases": "советская эстрада",
+      "upstream": null
+    },
+    {
+      "name": "Ретро FM 70е",
+      "url": "http://retro70.hostingradio.ru:8025/retro70-128.mp3",
+      "genre": "ретро, 70-е",
+      "aliases": "ретро 70,семидесятые",
+      "upstream": null
+    },
+    {
+      "name": "Deep FM",
+      "url": "http://dirxiph.amgradio.ru/DeepFM?dirxiph",
+      "genre": "танцевальная, deep",
+      "aliases": "дип фм,deep",
+      "upstream": null
+    },
+    {
+      "name": "Радио Рекорд Гастарбайтер FM",
+      "url": "http://127.0.0.1:8123/r?u=http%3A%2F%2Fradiorecord.hostingradio.ru%2Fgast96.aacp",
+      "genre": "юмор, развлекательная",
+      "aliases": "гастробайтер,гастарбайтер",
+      "upstream": "http://radiorecord.hostingradio.ru/gast96.aacp"
+    },
+    {
+      "name": "Радио Рекорд Рок",
+      "url": "http://127.0.0.1:8123/r?u=https%3A%2F%2Fradiorecord.hostingradio.ru%2Frock96.aacp",
+      "genre": "рок",
+      "aliases": "рекорд рок,record rock",
+      "upstream": "https://radiorecord.hostingradio.ru/rock96.aacp"
+    }
+  ]
+}

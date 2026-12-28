@@ -1,0 +1,6 @@
+#!/bin/sh
+# Стоковый arecord (glibc, прошивка 44.90) на Alpine: запускается через собственный
+# загрузчик glibc с библиотеками из /opt/stock/lib; конфигурация и плагины ALSA — тоже оттуда.
+export ALSA_CONFIG_PATH=/opt/stock/share/alsa/alsa.conf
+export ALSA_PLUGIN_DIR=/opt/stock/lib/alsa-lib
+exec /opt/stock/lib/ld-linux-aarch64.so.1 --library-path /opt/stock/lib /opt/stock/bin/arecord "$@"

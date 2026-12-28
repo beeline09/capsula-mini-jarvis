@@ -1,0 +1,7 @@
+# сборка и скачанное
+build/
+# Cargo
+flasher/target/
+**/*.rs.bk
+.DS_Store
+*.log

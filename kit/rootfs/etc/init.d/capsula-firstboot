@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# Ответы установщика (Wi-Fi, часовой пояс) — применяются до старта iwd, сети и Jarvis.
+# Служба всегда завершается успешно: колонка должна загрузиться при любой опечатке.
+
+description="Первая загрузка: Wi-Fi и часовой пояс из ответов установщика"
+
+depend() {
+	after root sysinit bootmisc
+	before iwd networking dbus jarvisd capsula-face
+}
+
+start() {
+	ebegin "Ответы установщика (Wi-Fi, часовой пояс)"
+	/usr/local/sbin/capsula-firstboot
+	eend 0
+}

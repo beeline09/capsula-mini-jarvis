@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# YaJarvis на VK Capsula Mini (Alpine): сам ассистент. Работает в режиме
+# «без Алисы» (файл /data/opt/jarvisd/no-alice): микрофон — из сокета
+# jarvis-vqe, динамик — aplay на pcm default. Веб-панель: порт 8080.
+description="YaJarvis assistant"
+
+command="/data/opt/jarvisd/jarvisd"
+command_args="-data /data/opt/jarvisd -mic /tmp/jarvisd/mic.sock"
+command_background="yes"
+pidfile="/tmp/jarvisd/jarvisd.pid"
+output_log="/tmp/jarvisd/jarvisd.out"
+error_log="/tmp/jarvisd/jarvisd.out"
+
+depend() {
+	need net localmount
+	use jarvis-vqe
+	after alsa jarvis-vqe
+}
+
+start_pre() {
+	checkpath -d -m 0755 /tmp/jarvisd
+	checkpath -d -m 0755 /data/opt/jarvisd/run /data/opt/jarvisd/log
+}

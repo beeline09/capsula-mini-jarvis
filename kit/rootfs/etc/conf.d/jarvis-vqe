@@ -1,0 +1,7 @@
+# Переменные для /etc/init.d/jarvis-vqe (см. комментарии в нём).
+JARVIS_VQE_INPUT=/tmp/jarvisd/stock.fifo
+JARVIS_VQE_GAIN_DB=16
+# JARVIS_VQE_HPF_HZ=0
+# JARVIS_VQE_DUMP=/tmp/micdump.s16
+# Срез нижних частот 300 Гц: в новой сборке jarvis-vqe выключен, пока переменная не 1.
+JARVIS_VQE_HPF=1

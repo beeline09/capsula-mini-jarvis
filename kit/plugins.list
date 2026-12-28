@@ -1,0 +1,14 @@
+# Плагины Jarvis, которые комплект ставит в образ: репозиторий, тег релиза, архив, sha256.
+# Архив берётся из релиза GitHub: jarvis-plugin-arm64.zip (Rust, aarch64) или jarvis-plugin.zip (Lua).
+# Версии закреплены — сборка воспроизводима; обновление = новая строка и пуш.
+# Настройки плагинов с личными данными (город, адреса, ключи) в комплект не входят.
+beeline09/yajarvis-marusa          v0.1.4   jarvis-plugin-arm64.zip    4d700929a33e5f81f8a19b9fbbf4c53267acb1f6ab0fe0dc1a96826a3da92ddc
+Shexovtsoff/yajarvis-plugin-radio  v0.1.3   jarvis-plugin-arm64.zip    6261286d3a111e9cc2456383c4eea5b973446698205f89ef33188379f1f2a60b
+newfpv/yajarvis-plugin-weather     v1.2.0   jarvis-plugin.zip          6635484f333e9075603b705f73ad30d0a3551198a785883369f8c1f041e97e99
+ahegaocore/yajarvis-edge-tts       v1.0.1   jarvis-plugin-arm64.zip    277edde4ee228f41e076ba24ca85e386ab0b907027900daf2938d3f2a3c021ef
+newfpv/yajarvis-plugin-training    v1.4.3   jarvis-plugin-arm64.zip    c5d66da3079c733d932fce8f048de5c3827de8be51d306eb82e6edb864ab3695
+newfpv/yajarvis-plugin-yandex-music v1.1.5   jarvis-plugin.zip          63e06487bb74f42bfa4c462c08baebdf541213b84e579688561bcbbcba445dd5
+newfpv/yajarvis-plugin-homeassistant v1.2.5   jarvis-plugin-arm64.zip    ca417b7fcc23930b9dfb16cd942b308c2aea9cd82d2fabafafcb0266b7909f4e
+newfpv/yajarvis-plugin-vosk        v1.0.2   jarvis-plugin-arm64.zip    17932d4ebf0a2b37a97ab37eeb5ac0fd79af15b5473545b64eee8008a9cb9823
+Moby812/yajarvis-internet-search   1.0.0    jarvis-plugin.zip          2d4ddc6f6cc3bb18bcc273f11c3e4830f4078fba8bd5cb031dea2bfff9580811
+mellypit999/yajarvis-wake-pc       v2.0.0   jarvis-plugin-arm64.zip    d3a9c2f0718ecb237548d2786b1474aa3f1ac4c2dd0c27e4dc7c3b8f7017dc6d

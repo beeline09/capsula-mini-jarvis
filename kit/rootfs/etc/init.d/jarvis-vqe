@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+# YaJarvis на VK Capsula Mini (Alpine): конвейер микрофона. jarvis-vqe читает
+# четыре PDM-микрофона через ALSA (plughw:0,1, 48 кГц) и отдаёт 16 кГц
+# датаграммами в сокет jarvisd. Сам не воспроизводит ничего.
+description="YaJarvis microphone pipeline (jarvis-vqe, raw ALSA)"
+
+command="/data/opt/jarvisd/jarvis-vqe"
+command_args="--mic-sock /tmp/jarvisd/mic.sock --raw-sock /tmp/jarvisd/raw_mic.sock --ctl-sock /tmp/jarvisd/vqe.ctl --log /tmp/jarvisd/vqe.log"
+command_background="yes"
+pidfile="/tmp/jarvisd/vqe.pid"
+output_log="/tmp/jarvisd/vqe.out"
+error_log="/tmp/jarvisd/vqe.out"
+
+# Необязательные переменные задаются в /etc/conf.d/jarvis-vqe и передаются процессу:
+#   JARVIS_VQE_RAW_CH=1               канал микрофона 0..3 (без этого — автоматом)
+#   JARVIS_VQE_DUMP=/tmp/micdump.s16  диагностическая запись микрофона 16 кГц s16le
+#                                     (до 5 минут, растёт 32 КБ/с в /tmp)
+#   JARVIS_VQE_INPUT=/tmp/jarvisd/stock.fifo  основной канал не с карты, а из FIFO —
+#                                     его пишет служба stock-mic (стоковая обработка микрофона)
+#   JARVIS_VQE_GAIN_DB=-20            постоянное усиление основного канала (может быть < 0)
+#   JARVIS_VQE_HPF=1                 срез нижних частот 300 Гц основного канала (сборка jarvis-vqe с опцией --hpf; в ней он по умолчанию выключен)
+#   JARVIS_VQE_HPF_HZ=0              прежнее имя того же переключателя (старая сборка: срез включён, пока переменная не 0)
+for _v in JARVIS_VQE_RAW_CH JARVIS_VQE_DUMP JARVIS_VQE_DEVICE JARVIS_VQE_INPUT JARVIS_VQE_GAIN_DB JARVIS_VQE_HPF_HZ JARVIS_VQE_HPF; do
+	eval "_x=\${$_v}"
+	[ -n "$_x" ] && export "$_v=$_x"
+done
+
+depend() {
+	need localmount
+	after alsa stock-mic
+}
+
+start_pre() {
+	checkpath -d -m 0755 /tmp/jarvisd
+	rm -f /tmp/jarvisd/mic.sock.seen
+}

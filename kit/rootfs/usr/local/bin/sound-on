@@ -1,0 +1,11 @@
+#!/bin/sh
+# sound-on [УРОВЕНЬ%] — вернуть колонке звук. Master — громкость Джарвиса (кнопки «+»/«−»),
+# Playback — выход усилителя, его глушит sound-off. Уровень 0 поднимается до 20 %: иначе слышно не будет.
+cur=$(amixer -c 0 sget Master | sed -n "s/.*\[\([0-9]*\)%\].*/\1/p" | head -1)
+lvl="${1:-${cur:-20}}"
+[ "$lvl" = "0" ] && lvl=20
+amixer -c 0 sset Master "${lvl}%" >/dev/null 2>&1
+amixer -c 0 sset Playback 100% >/dev/null 2>&1
+alsactl store 2>/dev/null
+echo "Master:   $(amixer -c 0 sget Master | sed -n "s/.*\[\([0-9]*\)%\].*/\1/p" | head -1) %"
+echo "Playback: $(amixer -c 0 sget Playback | sed -n "s/.*\[\([0-9]*\)%\].*/\1/p" | head -1) %"

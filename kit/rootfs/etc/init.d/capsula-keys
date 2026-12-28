@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+# Сенсорные кнопки VK Capsula Mini: виртуальное устройство «capsula-touch», на котором
+# есть только «−», «+» и «Алиса». Промежуточные каналы контроллера (248 — Джарвис читает
+# его как «выключить микрофон», 148) не проходят. Джарвис перечисляет /dev/input при
+# запуске, поэтому эта служба стартует раньше jarvisd.
+
+description="Сенсорные кнопки Capsula Mini: чистая копия для Джарвиса"
+
+command="/usr/local/bin/capsula-keys"
+command_background="yes"
+pidfile="/run/capsula-keys.pid"
+output_log="/var/log/capsula-keys.log"
+error_log="/var/log/capsula-keys.log"
+
+depend() {
+	need localmount
+	before jarvisd
+}

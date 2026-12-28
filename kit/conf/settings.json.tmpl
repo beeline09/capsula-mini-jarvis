@@ -1,0 +1,47 @@
+{
+  "standalone_no_alice": true,
+  "language": "ru",
+  "timezone": "@TIMEZONE@",
+  "wake_sensitivity": 4,
+  "wake_sensitivity_music": 9,
+  "wake_sensitivity_reply": 0,
+  "mic_gain_db": 3,
+  "mic_boost_db": 20,
+  "voice_barge_in": true,
+  "bio_enabled": true,
+  "bio_thresholds": { "p1": 30 },
+  "update_check": true,
+  "update_auto": false,
+  "onboarded": false,
+  "active": "p1",
+  "profiles": [
+    {
+      "id": "p1",
+      "name": "Джарвис",
+      "color": 1,
+      "mode": "live",
+      "effort": "low",
+      "priority": true,
+      "web_search": true,
+      "idle_s": 8.0,
+      "single_reply": false,
+      "stt_silence_s": 0.7,
+      "prompt": "jarvis",
+      "wake_words": ["jarvis"]
+    },
+    {
+      "id": "marusa",
+      "name": "Маруся",
+      "color": 3,
+      "engine": "marusa",
+      "mode": "live",
+      "effort": "low",
+      "priority": true,
+      "web_search": true,
+      "idle_s": 6.0,
+      "single_reply": true,
+      "prompt": "jarvis",
+      "wake_words": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# Анимация при загрузке (clockdisp --anim …, ringled rainbow) убрана: кольцо и дисплей
+# с этого момента ведёт плагин Джарвиса capsula-face ( часы в покое, состояния диалога ).
+# Исходный файл автора — рядом, rc.local.start.orig.
+# mpg123 /etc/kde_startup_sound.mp3 &> /dev/null &

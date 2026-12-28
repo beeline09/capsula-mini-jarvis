@@ -1,0 +1,124 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# capsula-firstboot — ответы, которые человек дал установщику, применяются один раз.
+#
+# u-boot передаёт их ядру в командной строке и тут же стирает из своего окружения
+# (раздел окружения для ядра read-only, поэтому из Linux его не почистить):
+#   cwifi=<режим>.<SSID в hex>.<пароль в hex>    режим: w — WPA/WPA2, h — скрытая WPA/WPA2,
+#                                                o — открытая, k — скрытая открытая
+#   ctz=<Area/City>                              часовой пояс
+# Загрузка без ответов ничего не делает и ничего не пишет.
+#
+# Профиль iwd: имя файла — по правилу iwd (src/storage.c storage_get_network_file_path):
+# SSID только из [A-Za-z0-9_ -] → «<SSID>.psk»/«<SSID>.open», иначе «=<hex SSID>.psk».
+# Пароль в журнал не пишется.
+
+LOG=/var/log/capsula-firstboot.log
+IWD_DIR=/var/lib/iwd
+JARVIS_DIR=/data/opt/jarvisd
+
+say() { echo "capsula-firstboot: $*" | tee -a "$LOG" >&2; }
+
+# значение ключа командной строки (CAPSULA_CMDLINE_FILE — файл-подделка для проверки комплекта)
+CMDLINE="${CAPSULA_CMDLINE_FILE:-/proc/cmdline}"
+token() {
+	for w in $(cat "$CMDLINE" 2>/dev/null); do
+		case "$w" in
+			"$1="*) printf '%s' "${w#*=}"; return 0 ;;
+		esac
+	done
+	return 1
+}
+
+hex2bytes() {
+	# hex-строка → байты; printf '%b' понимает \xHH в busybox
+	printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')"
+}
+
+plain_ssid() {
+	# имя SSID можно оставить как есть?
+	printf '%s' "$1" | grep -q -E '^[A-Za-z0-9_ -]{1,32}$'
+}
+
+# имя файла профиля iwd для сети
+profile_path() {
+	_ssid="$1" _ext="$2"
+	if plain_ssid "$_ssid"; then
+		printf '%s/%s.%s' "$IWD_DIR" "$_ssid" "$_ext"
+	else
+		printf '%s/=%s.%s' "$IWD_DIR" "$(printf '%s' "$_ssid" | od -An -tx1 | tr -d ' \n')" "$_ext"
+	fi
+}
+
+: > "$LOG" 2>/dev/null
+WIFI="$(token cwifi)" || WIFI=""
+TZNAME="$(token ctz)" || TZNAME=""
+[ -z "$WIFI$TZNAME" ] && exit 0
+
+_what=""
+[ -n "$WIFI" ] && _what="Wi-Fi"
+[ -n "$TZNAME" ] && _what="$_what ${_what:+и }часовой пояс"
+say "ответы установщика в командной строке: ${_what# }"
+
+if [ -n "$WIFI" ]; then
+	mode="${WIFI%%.*}"
+	rest="${WIFI#*.}"
+	hex_ssid="${rest%%.*}"
+	hex_pass="${rest#*.}"
+	hidden=no
+	case "$mode" in
+		w) security=psk ;;
+		h) security=psk; hidden=yes ;;
+		o) security=open ;;
+		k) security=open; hidden=yes ;;
+		*) say "неизвестный режим сети «${mode}» — Wi-Fi не настроен"; WIFI="" ;;
+	esac
+fi
+
+if [ -n "$WIFI" ]; then
+	ssid="$(hex2bytes "$hex_ssid")"
+	pass="$(hex2bytes "$hex_pass")"
+	mkdir -p "$IWD_DIR"; chmod 700 "$IWD_DIR"
+	if [ "$security" = psk ]; then
+		# 64 hex PSK — PBKDF2 по ssid и паролю; wpa_passphrase печатает пароль ещё и комментарием,
+		# поэтому берём только строку psk=
+		psk="$(wpa_passphrase "$ssid" "$pass" 2>/dev/null | sed -n 's/^[[:space:]]*psk=\([0-9a-f]*\).*$/\1/p')"
+		if [ "${#psk}" != 64 ]; then
+			say "wpa_passphrase не выдал PSK — профиль Wi-Fi не записан"
+		else
+			prof="$(profile_path "$ssid" psk)"
+			{
+				echo "[Security]"
+				echo "PreSharedKey=$psk"
+				[ "$hidden" = yes ] && { echo; echo "[Settings]"; echo "Hidden=true"; }
+			} > "$prof"
+			chmod 600 "$prof"
+			say "профиль iwd записан: $(basename "$prof" | sed 's/^=\([0-9a-f]*\)\./=<hex>./') ($([ "$hidden" = yes ] && printf 'скрытая сеть, ' )WPA/WPA2)"
+		fi
+	else
+		prof="$(profile_path "$ssid" open)"
+		{
+			echo "[Security]"
+			[ "$hidden" = yes ] && { echo; echo "[Settings]"; echo "Hidden=true"; }
+		} > "$prof"
+		chmod 600 "$prof"
+		say "профиль iwd записан: $(basename "$prof" | sed 's/^=\([0-9a-f]*\)\./=<hex>./') ($([ "$hidden" = yes ] && printf 'скрытая ' )открытая сеть)"
+	fi
+fi
+
+if [ -n "$TZNAME" ]; then
+	if [ -f "/usr/share/zoneinfo/$TZNAME" ]; then
+		ln -sf "/usr/share/zoneinfo/$TZNAME" /etc/localtime
+		echo "$TZNAME" > /etc/timezone
+		# настройки Jarvis в образе идут с поясом UTC — первая загрузка ставит свой
+		if [ -f "$JARVIS_DIR/settings.json" ]; then
+			sed -i "s|\"timezone\": *\"[^\"]*\"|\"timezone\": \"$TZNAME\"|" "$JARVIS_DIR/settings.json"
+		fi
+		say "часовой пояс: $TZNAME"
+	else
+		say "пояс $TZNAME не найден в zoneinfo — оставлен прежний"
+	fi
+fi
+
+say "готово"
+exit 0

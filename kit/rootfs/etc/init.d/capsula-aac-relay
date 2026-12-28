@@ -1,0 +1,26 @@
+#!/sbin/openrc-run
+# capsula-aac-relay — локальный перекодировщик AAC / AAC+ (HE-AAC) в MP3 для плагина «Радио» Джарвиса.
+# Плагин сам такие потоки не раскодирует, поэтому в его настройках адрес станции с потоком AAC выглядит как
+#   http://127.0.0.1:8123/r?u=<адрес станции>
+# Исходник и сборка: src/capsula-aac-relay/ в репозитории комплекта.
+
+description="Локальный перекодировщик интернет-радио AAC/AAC+ в MP3 для плагина «Радио»"
+
+supervisor="supervise-daemon"
+command="/usr/local/bin/capsula-aac-relay"
+command_args="-b 128 -p 8123"
+command_user="root:root"
+respawn_delay=3
+respawn_max=5
+respawn_period=1800
+output_log="/tmp/jarvisd/aac-relay.log"
+error_log="/tmp/jarvisd/aac-relay.log"
+
+depend() {
+	need localmount
+	after net
+}
+
+start_pre() {
+	checkpath -d -m 0755 /tmp/jarvisd
+}

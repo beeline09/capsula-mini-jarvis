@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+# Стоковая обработка микрофона VK Capsula Mini (библиотеки прошивки 44.90 из /opt/stock):
+# формирователь диаграммы на четырёх микрофонах, АРУ и эхоподавление → FIFO
+# /tmp/jarvisd/stock.fifo, откуда jarvis-vqe берёт основной канал (JARVIS_VQE_INPUT
+# в /etc/conf.d/jarvis-vqe). Сам ничего не воспроизводит.
+description="Stock mic processing for Jarvis (beamforming, AGC, echo cancelling) -> /tmp/jarvisd/stock.fifo"
+
+supervisor="supervise-daemon"
+command="/opt/stock/bin/stock-arecord"
+command_args="-D single_plugin -f S16_LE -r 16000 -c 1 -t raw /tmp/jarvisd/stock.fifo"
+respawn_delay=2
+output_log="/tmp/jarvisd/stock-mic.out"
+error_log="/tmp/jarvisd/stock-mic.out"
+
+depend() {
+	need localmount
+	after alsa
+}
+
+start_pre() {
+	checkpath -d -m 0755 /tmp/jarvisd
+	# arecord умеет писать и в обычный файл — тогда jarvis-vqe перечитывал бы его по кругу
+	[ -p /tmp/jarvisd/stock.fifo ] || { rm -f /tmp/jarvisd/stock.fifo; mkfifo -m 0660 /tmp/jarvisd/stock.fifo; }
+}

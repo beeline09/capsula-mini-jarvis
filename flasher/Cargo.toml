@@ -1,0 +1,26 @@
+[package]
+name = "capsula-flash"
+version = "0.1.0"
+edition = "2021"
+description = "Native macOS/Linux flasher for the VK Capsula Mini on A113X over the u-boot USB burning window: the Alpine port (flasher.sh item_flash), the stock rollback, diagnostics"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+# Крейт протокола Amlogic из LibreCapsula capsula-jb (тот же коммит, что собран в bin/capsula-jb)
+amlogic = { git = "https://github.com/LibreCapsula/capsula-jb", rev = "ebf811ecefb050d396ec4f6272c6e59e35a59652" }
+ubifs = "0.1.1"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+log = "0.4"
+env_logger = "0.11"
+sha2 = "0.11"
+hex = "0.4"
+
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
