@@ -130,6 +130,10 @@ enum Command {
     /// Only the Alpine boot environment (the flash is left as it is): the ten variables,
     /// saveenv, a read-back check, a reset
     AlpineEnv,
+    /// Репетиция шага первой загрузки на настоящем u-boot — только в ОЗУ, без saveenv:
+    /// переменные kr/cw/wa/wb/wc и ответы выполняются, результат сверяется чтением,
+    /// затем перезагрузка (сохранённое окружение не трогается)
+    EnvDryRun,
     /// Check the backup folder
     CheckBackup,
     /// Стоковые звуковые библиотеки из бэкапа этой колонки (system_a.bin) — каталог будущего /opt/stock
@@ -240,6 +244,7 @@ fn run(cli: &Cli, wait: Option<Duration>) -> Result<()> {
         Command::RestoreEnv => restore_env(cli, wait),
         Command::RestoreStock => restore_stock(cli, wait),
         Command::AlpineEnv => alpine_env(cli, wait),
+        Command::EnvDryRun => env_dry_run_cmd(cli, wait),
         Command::ExtractStock { out } => {
             let b = backup::verify(&backup_dir(cli)?)?;
             log::info!("читаю стоковую систему из {}", b.dir.join("system_a.bin").display());
@@ -512,6 +517,17 @@ fn alpine_env(cli: &Cli, wait: Option<Duration>) -> Result<()> {
             }
         }
     }
+    reboot(s);
+    Ok(())
+}
+
+fn env_dry_run_cmd(cli: &Cli, wait: Option<Duration>) -> Result<()> {
+    let p = plan::load(&images_of(cli), cli.bootdelay, cli.earlycon, false, Provision::from_env()?)?;
+    log::info!("РЕПЕТИЦИЯ шага первой загрузки: окружение u-boot меняется только в ОЗУ, saveenv не выполняется");
+    let mut s = window::catch_window(wait)?;
+    info(&mut s, false)?;
+    ops::env_dry_run(&mut s, &p)?;
+    log::info!("репетиция пройдена. Перезагружаю колонку: ОЗУ-окружение сбросится, сохранённое не тронуто");
     reboot(s);
     Ok(())
 }

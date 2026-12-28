@@ -352,6 +352,68 @@ pub fn flash_env<T: Transport>(s: &mut AmlogicSession<T>, plan: &Plan) -> Result
     Ok(())
 }
 
+/// The first-boot step on the REAL bootloader, in RAM only — never `saveenv`:
+/// proves that this u-boot's shell understands `kr`, `wa`, `wb` and the erase part
+/// of `wc` exactly as [`flash_env`] saves them. The answers are the plan's own (or a
+/// sample when there are none), and they are masked in the log. A reset afterwards
+/// drops the RAM environment; the saved one is not touched.
+pub fn env_dry_run<T: Transport>(s: &mut AmlogicSession<T>, plan: &Plan) -> Result<()> {
+    let vars = plan.env();
+    let value = |k: &str| vars.iter().find(|v| v.name == k).map(|v| v.value.clone());
+    let wx = value("wx").unwrap_or_else(|| "cwifi=w.44656d6f.44656d6f".into());
+    let wz = value("wz").unwrap_or_else(|| "ctz=Europe/Moscow".into());
+    let words = |t: &str, k: &str| -> Vec<String> {
+        env::get(t, k).unwrap_or("").split_whitespace().map(str::to_owned).collect()
+    };
+    let kr = value("kr").context("в плане нет kr")?;
+    let wa = value("wa").context("в плане нет wa")?;
+    let wb = value("wb").context("в плане нет wb")?;
+
+    env::set_var(s, "kr", &kr)?;
+    env::set_var(s, "cw", "1")?;
+    env::set_var(s, "wa", &wa)?;
+    env::set_var(s, "wb", &wb)?;
+    env::set_chunked(s, "wx", &wx)?;
+    env::set_var(s, "wz", &wz)?;
+    // репетиция: та же цепочка, что сохранит прошивка, но без saveenv
+    env::set_var(s, "wc", "setenv wx;setenv wz;setenv cw 0")?;
+    let text = env::capture(s)?;
+    let before = words(&text, "bootargs");
+    ensure!(
+        value("wx").is_none() || env::get(&text, "wx") == Some(wx.as_str()),
+        "репетиция: wx в окружении не совпало"
+    );
+
+    // 1. шаг целиком, пока есть ответы: bootargs += cwifi=… ctz=…, ответы стёрты, cw=0
+    env::ub(s, "run kr").context("run kr")?;
+    let text = env::capture(s)?;
+    let mut expected = before.clone();
+    expected.extend(wx.split_whitespace().map(str::to_owned));
+    expected.extend(wz.split_whitespace().map(str::to_owned));
+    ensure!(
+        words(&text, "bootargs") == expected,
+        "репетиция: после «run kr» bootargs не такой, как ожидалось: {:?}",
+        env::get(&text, "bootargs")
+    );
+    ensure!(
+        env::get(&text, "wx").is_none() && env::get(&text, "wz").is_none(),
+        "репетиция: после «run kr» ответы не стёрлись из окружения"
+    );
+    ensure!(env::get(&text, "cw") == Some("0"), "репетиция: после «run kr» cw={:?}", env::get(&text, "cw"));
+    log::info!("репетиция: «run kr» при cw=1 — ответы дописаны в bootargs и стёрты из окружения, cw=0");
+
+    // 2. шаг без ответов: ничего не происходит
+    let after = words(&text, "bootargs");
+    env::ub(s, "run kr").context("run kr (cw=0)")?;
+    let text = env::capture(s)?;
+    ensure!(
+        words(&text, "bootargs") == after && env::get(&text, "cw") == Some("0"),
+        "репетиция: при cw=0 шаг что-то изменил"
+    );
+    log::info!("репетиция: «run kr» при cw=0 — ничего не меняет");
+    Ok(())
+}
+
 /// The stock boot command of fw 44.90.
 pub const STOCK_BOOTCMD: &str = "run storeboot";
 
@@ -947,6 +1009,51 @@ mod tests {
         steps.extend(env_capture_steps(&text));
         let err = run(steps, |s| stock_env(s)).unwrap_err().to_string();
         assert!(err.contains("kd") && err.contains("wx"), "{err}");
+    }
+
+    #[test]
+    fn env_dry_run_rehearses_the_step_in_ram_only() {
+        let p = tiny_plan();
+        let wx = "cwifi=w.44656d6f.44656d6f";
+        let wz = "ctz=Europe/Moscow";
+        let mut steps = Vec::new();
+        for (k, v) in [
+            ("kr", "if test ${cw} = 1; then run wa wb wc; fi"),
+            ("cw", "1"),
+            ("wa", "setenv bootargs ${bootargs} ${wx}"),
+            ("wb", "setenv bootargs ${bootargs} ${wz}"),
+        ] {
+            steps.extend(bulkcmd(&format!("echo; setenv {k} '{v}'")));
+        }
+        steps.extend(bulkcmd(&format!("echo; setenv wx {wx}")));
+        steps.extend(bulkcmd(&format!("echo; setenv wz '{wz}'")));
+        steps.extend(bulkcmd("echo; setenv wc 'setenv wx;setenv wz;setenv cw 0'"));
+        steps.extend(env_capture_steps(&format!("bootargs=ubi.mtd=ubi\ncw=1\nwx={wx}\nwz={wz}\n")));
+        steps.extend(bulkcmd("echo; run kr"));
+        steps.extend(env_capture_steps("bootargs=ubi.mtd=ubi cwifi=w.44656d6f.44656d6f ctz=Europe/Moscow\ncw=0\n"));
+        steps.extend(bulkcmd("echo; run kr"));
+        steps.extend(env_capture_steps("bootargs=ubi.mtd=ubi cwifi=w.44656d6f.44656d6f ctz=Europe/Moscow\ncw=0\n"));
+        run(steps, |s| env_dry_run(s, &p)).unwrap();
+        // сценарий выше не содержит saveenv — репетиция ничего не сохраняет. А если бы
+        // оболочка не поняла «if», bootargs остался бы прежним — и сверка это ловит:
+        let mut steps = Vec::new();
+        for (k, v) in [
+            ("kr", "if test ${cw} = 1; then run wa wb wc; fi"),
+            ("cw", "1"),
+            ("wa", "setenv bootargs ${bootargs} ${wx}"),
+            ("wb", "setenv bootargs ${bootargs} ${wz}"),
+        ] {
+            steps.extend(bulkcmd(&format!("echo; setenv {k} '{v}'")));
+        }
+        steps.extend(bulkcmd(&format!("echo; setenv wx {wx}")));
+        steps.extend(bulkcmd(&format!("echo; setenv wz '{wz}'")));
+        steps.extend(bulkcmd("echo; setenv wc 'setenv wx;setenv wz;setenv cw 0'"));
+        steps.extend(env_capture_steps("bootargs=ubi.mtd=ubi\ncw=1\nwx=x\nwz=y\n"));
+        steps.extend(bulkcmd("echo; run kr"));
+        // the shell ignored the step: nothing changed
+        steps.extend(env_capture_steps("bootargs=ubi.mtd=ubi\ncw=1\nwx=x\nwz=y\n"));
+        let err = run(steps, |s| env_dry_run(s, &p)).err().unwrap().to_string();
+        assert!(err.contains("bootargs"), "{err}");
     }
 
     #[test]
