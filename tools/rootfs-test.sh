@@ -80,7 +80,7 @@ $S chroot "$MNT" /data/opt/jarvisd/jarvisd --version 2>&1 | head -n 1 | sed 's/^
 # capsula-keys без аргументов открывает устройство кнопок) — их проверяем правом исполнения
 for b in usr/local/bin/capsula-keys usr/local/bin/capsula-aac-relay data/opt/jarvisd/plugins/capsula-face/capsula-face \
 	data/opt/jarvisd/jarvis-vqe data/opt/jarvisd/jarvis-bio data/opt/jarvisd/spotcmd opt/stock/bin/arecord; do
-	[ -x "$MNT/$b" ] || fail "не исполняемый: $b"
+	$S test -x "$MNT/$b" || fail "не исполняемый: $b"   # от root: capsula-face стоит 0700
 done
 echo "   помощники исполняемые; jarvis-vqe и capsula-keys к железу не дёргаем"
 echo "--- конфигурации валидны:"
