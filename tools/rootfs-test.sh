@@ -101,7 +101,7 @@ fb() {  # fb "cwifi=… ctz=…" → запустить с такой коман
 	printf '%s\n' "$1" | $S tee "$MNT/tmp/cmdline" >/dev/null
 	$S chroot "$MNT" /bin/sh -c 'CAPSULA_CMDLINE_FILE=/tmp/cmdline /usr/local/sbin/capsula-firstboot; echo "   журнал: $(tr "\n" "|" < /var/log/capsula-firstboot.log)"'
 }
-hex() { printf '%s' "$1" | xxd -p | tr -d '\n'; }
+hex() { printf '%s' "$1" | od -An -tx1 | tr -d ' \n'; }
 psk_of() { python3 -I -c 'import hashlib,sys; print(hashlib.pbkdf2_hmac("sha1", sys.argv[2].encode(), sys.argv[1].encode(), 4096, 32).hex())' "$1" "$2"; }
 # 1. обычная сеть с паролем
 fb "ubi.mtd=ubi cwifi=w.$(hex 'My Net').$(hex 'password123') ctz=Europe/Moscow"
