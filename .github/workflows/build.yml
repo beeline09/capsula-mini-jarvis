@@ -1,8 +1,9 @@
 name: build
 
 # Конвейер комплекта: всё собирается здесь при каждом пуше, на компьютере устанавливающего —
-# ничего. Образ и помощники — на раннере arm64 (та же архитектура, что у колонки), прошивальщик
-# и capsula-jb — на macOS (universal: Apple Silicon и Intel), упаковка и релиз — отдельно.
+# ничего. Всё идёт на Linux-раннерах arm64 (та же архитектура, что у колонки): образ и помощники —
+# нативно; прошивальщик и capsula-jb для macOS — кросс-сборкой (cargo-zigbuild + macOS SDK,
+# universal: Apple Silicon и Intel); упаковка и релиз — отдельно.
 #
 #   пуш в main  → катящийся prerelease «nightly»
 #   тег v*      → обычный релиз
@@ -57,40 +58,38 @@ jobs:
             build/dl/author/vk-mini-a113x.dtb
 
   flasher:
-    name: Прошивальщик для macOS (universal)
-    runs-on: macos-15
+    name: Прошивальщик для macOS (universal, кросс-сборка на Linux)
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
+    env:
+      ZIGBUILD: ghcr.io/rust-cross/cargo-zigbuild:0.25.1   # Rust + zig + macOS SDK; таргет universal2-apple-darwin
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - name: Тесты прошивальщика
-        working-directory: flasher
-        run: cargo test --locked
-      - name: capsula-flash (aarch64 + x86_64 → universal)
-        working-directory: flasher
+      - name: Тесты прошивальщика (нативно на Linux)
+        run: docker run --rm -v "$PWD/flasher:/io" -w /io "$ZIGBUILD" cargo test --locked
+      - name: capsula-flash → universal (arm64 + x86_64) для macOS
         run: |
-          cargo build --release --locked --target aarch64-apple-darwin
-          cargo build --release --locked --target x86_64-apple-darwin
-          mkdir -p ../build/universal
-          lipo -create -output ../build/universal/capsula-flash \
-            target/aarch64-apple-darwin/release/capsula-flash target/x86_64-apple-darwin/release/capsula-flash
+          docker run --rm -v "$PWD/flasher:/io" -w /io "$ZIGBUILD" \
+            cargo zigbuild --release --locked --target universal2-apple-darwin
+          sudo chown -R "$(id -u):$(id -g)" flasher/target
+          mkdir -p build/universal
+          cp flasher/target/universal2-apple-darwin/release/capsula-flash build/universal/
       - name: capsula-jb из LibreCapsula/capsula-jb (закреплённая ревизия)
         run: |
           REV="$(sed -n 's/.*rev = "\([0-9a-f]*\)".*/\1/p' flasher/Cargo.toml | head -n 1)"
           git clone -q https://github.com/LibreCapsula/capsula-jb.git /tmp/capsula-jb
           git -C /tmp/capsula-jb checkout -q "$REV"
-          cd /tmp/capsula-jb
-          cargo build --release --locked -p jb-cli --target aarch64-apple-darwin
-          cargo build --release --locked -p jb-cli --target x86_64-apple-darwin
-          lipo -create -output "$GITHUB_WORKSPACE/build/universal/capsula-jb" \
-            target/aarch64-apple-darwin/release/capsula-jb target/x86_64-apple-darwin/release/capsula-jb
-      - name: Проверка
+          docker run --rm -v /tmp/capsula-jb:/io -w /io "$ZIGBUILD" \
+            cargo zigbuild --release --locked -p jb-cli --target universal2-apple-darwin
+          cp /tmp/capsula-jb/target/universal2-apple-darwin/release/capsula-jb build/universal/
+      - name: Проверка (оба слайса Mach-O на месте, arm64 подписан при компоновке)
         run: |
-          file build/universal/*
-          build/universal/capsula-flash --version
-          build/universal/capsula-flash --fw /dev/null plan 2>&1 | head -n 3 || true
+          file build/universal/* || true
+          for b in build/universal/*; do
+            file "$b" | grep -q "Mach-O universal binary with 2 architectures" || { echo "не universal: $b" >&2; exit 1; }
+            file "$b" | grep -q "arm64" || { echo "нет слайса arm64: $b" >&2; exit 1; }
+          done
+          ls -la build/universal
       - uses: actions/upload-artifact@v4
         with:
           name: flasher

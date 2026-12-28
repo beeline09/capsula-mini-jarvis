@@ -169,7 +169,7 @@ bash "<папка комплекта>/macos/install.sh" --restore-stock --backup
 - Репозиторий: https://github.com/beeline09/capsula-mini-jarvis. Сборка: `tools/build.sh`
   (Docker на arm64), проверки: `tools/mount-test.sh` (эмулятор NAND → UBI → UBIFS ядром Linux,
   бинарники исполняются, сценарий первой загрузки с фальшивой командной строкой),
-  `cargo test` прошивальщика, пробный прогон установщика. Все компоненты закреплены
+  `cargo test` прошивальщика (нативно на Linux), пробный прогон установщика. Все компоненты закреплены
   контрольными суммами в `kit/versions.conf` и `kit/plugins.list`.
 
 Структура репозитория:
@@ -184,7 +184,8 @@ tools/              сборка: build.sh, fetch.sh, make-image.sh, make-helper
                     mount-test.sh, package.sh
 macos/              установщик (install.sh) и install.command
 install.sh          одна команда: скачать готовый комплект и запустить установщик
-.github/workflows/  конвейер: образ (ubuntu-arm), прошивальщик (macOS), упаковка, релиз
+.github/workflows/  конвейер на Linux-раннерах arm64: образ, прошивальщик для macOS
+                    (кросс-сборка, universal), упаковка, релиз
 ```
 
 Обновить компонент — изменить строку в `kit/versions.conf` или `kit/plugins.list` и сделать
