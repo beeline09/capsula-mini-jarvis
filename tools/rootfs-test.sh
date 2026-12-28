@@ -134,7 +134,7 @@ fb "ubi.mtd=ubi root=ubi0:rootfs"
 [ ! -s "$MNT/var/log/capsula-firstboot.log" ] || fail "без ответов журнал не пуст"
 echo "   без ответов установщика — ничего не делает — ok"
 # 5. неверный пояс — не падает
-fb "cwifi=w.$(hex 'N').$(hex 'password123') ctz=Mars/Olympus" && [ -e "$MNT/var/lib/iwd/N.psk" ] || fail "с неверным поясом сценарий сломался"
+fb "cwifi=w.$(hex 'N').$(hex 'password123') ctz=Mars/Olympus" && $S test -e "$MNT/var/lib/iwd/N.psk" || fail "с неверным поясом сценарий сломался"
 echo "   неверный пояс не мешает Wi-Fi — ok"
 wipe_iwd
 $S rm -f "$MNT/tmp/cmdline" "$MNT/var/log/capsula-firstboot.log"
