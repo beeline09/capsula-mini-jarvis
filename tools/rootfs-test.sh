@@ -14,6 +14,8 @@ S="${SUDO-}"
 fail() { echo "ОШИБКА: $*" >&2; exit 1; }
 # «файл есть в образе» выясняется внутри chroot: ссылки runlevel и applets — абсолютные
 present() { $S chroot "$MNT" /bin/sh -c "[ -e '$1' ]"; }
+# /var/lib/iwd в образе — 0700 root: маску от простого пользователя оболочка не раскроет
+wipe_iwd() { $S sh -c "rm -f '$MNT/var/lib/iwd/'*"; }
 echo "--- ключевые файлы:"
 for f in sbin/init etc/inittab etc/runlevels/boot/machine-id etc/fstab bin/busybox usr/local/sbin/capsula-firstboot etc/init.d/capsula-firstboot \
 	etc/init.d/jarvisd etc/init.d/jarvis-vqe etc/init.d/stock-mic etc/init.d/capsula-keys etc/init.d/capsula-aac-relay \
@@ -126,7 +128,7 @@ got="$($S cat "$MNT/var/lib/iwd/FreeWiFi.open" | tr -d '[:space:]')"
 [ "$got" = "[Security]" ] || fail "открытая сеть: профиль не тот: $got"
 echo "   открытая сеть: FreeWiFi.open — ok"
 # 4. без ответов ничего не делает
-$S rm -f "$MNT/var/lib/iwd/"*
+wipe_iwd
 fb "ubi.mtd=ubi root=ubi0:rootfs"
 [ -z "$($S ls "$MNT/var/lib/iwd")" ] || fail "без ответов создан профиль"
 [ ! -s "$MNT/var/log/capsula-firstboot.log" ] || fail "без ответов журнал не пуст"
@@ -134,6 +136,7 @@ echo "   без ответов установщика — ничего не де
 # 5. неверный пояс — не падает
 fb "cwifi=w.$(hex 'N').$(hex 'password123') ctz=Mars/Olympus" && [ -e "$MNT/var/lib/iwd/N.psk" ] || fail "с неверным поясом сценарий сломался"
 echo "   неверный пояс не мешает Wi-Fi — ok"
-$S rm -f "$MNT/tmp/cmdline" "$MNT/var/lib/iwd/"* "$MNT/var/log/capsula-firstboot.log"
+wipe_iwd
+$S rm -f "$MNT/tmp/cmdline" "$MNT/var/log/capsula-firstboot.log"
 
 echo "OK: содержимое образа проходит проверки"
