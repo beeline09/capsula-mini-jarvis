@@ -25,7 +25,9 @@ chmod 755 "$STAGE/$NAME/bin/"*
 cp "$KERNEL" "$STAGE/$NAME/fw/Image"
 cp "$DTB" "$STAGE/$NAME/fw/vk-mini-a113x.dtb"
 cp "$UBI" "$STAGE/$NAME/fw/rootfs.ubi"
+# выходной каталог — абсолютный путь: zip запускается из другого каталога
 mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
 ( cd "$STAGE/$NAME" && find . -type f ! -name SHA256SUMS.txt | LC_ALL=C sort | while read -r f; do sha256sum_of "$f"; done > SHA256SUMS.txt )
 ( cd "$STAGE" && rm -f "$OUT/capsula-mini-jarvis_$VER-macos.zip" && zip -q -r -X "$OUT/capsula-mini-jarvis_$VER-macos.zip" "$NAME" )
 ( cd "$OUT" && sha256sum_of "capsula-mini-jarvis_$VER-macos.zip" > "capsula-mini-jarvis_$VER-macos.zip.sha256" )
