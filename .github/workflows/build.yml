@@ -151,6 +151,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # gh release create ставит тег на HEAD: нужен репозиторий
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: kit
@@ -163,11 +165,11 @@ jobs:
         run: |
           cd build/kit
           if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
-            gh release create "$GITHUB_REF_NAME" --title "Jarvis для VK Capsula Mini $V" \
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Jarvis для VK Capsula Mini $V" \
               --notes "Готовый комплект: образ собран конвейером из $(echo "$GITHUB_SHA" | cut -c1-7). Установка: bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/beeline09/capsula-mini-jarvis/main/install.sh)\" $GITHUB_REF_NAME" \
               "capsula-mini-jarvis_$V-macos.zip" "capsula-mini-jarvis_$V-macos.zip.sha256" BUILD-INFO.txt fstree.txt
           else
-            gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "nightly (сборка из main)" \
+            gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --target "$GITHUB_SHA" --title "nightly (сборка из main)" \
               --notes "Катящийся prerelease: пересобирается при каждом пуше в main. Для установки стабильной версии запускайте install.sh без CHANNEL=nightly."
             gh release upload nightly --clobber "capsula-mini-jarvis_$V-macos.zip" "capsula-mini-jarvis_$V-macos.zip.sha256" BUILD-INFO.txt fstree.txt
             gh release edit nightly --prerelease --latest=false >/dev/null
