@@ -109,10 +109,12 @@ jobs:
         with:
           pattern: image
           path: build/image
+          merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
           pattern: flasher
           path: build/flasher
+          merge-multiple: true
       - id: ver
         run: |
           if [[ "${GITHUB_REF_TYPE}" == tag ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-nightly.$(date -u +%Y%m%d).${GITHUB_SHA::7}"; fi
@@ -152,6 +154,7 @@ jobs:
         with:
           name: kit
           path: build/kit
+          merge-multiple: true
       - name: Публикация
         env:
           GH_TOKEN: ${{ github.token }}
