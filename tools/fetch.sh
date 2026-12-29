@@ -15,31 +15,39 @@ else
 	sha256_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 fi
 
-# get URL файл sha256
+# get "URL1 URL2 …" файл sha256 — источники по очереди, пока один не ответит; сумма обязательна
 get() {
-	url="$1" file="$2" sum="$3"
+	urls="$1" file="$2" sum="$3"
 	if [ -f "$DL/$file" ] && [ "$(sha256_of "$DL/$file")" = "$sum" ]; then
 		echo "есть   $file"
 		return
 	fi
-	echo "качаю  $file"
-	rm -f "$DL/$file.part"
-	curl -fSL --retry 3 --retry-delay 3 --connect-timeout 20 -o "$DL/$file.part" "$url"
-	got=$(sha256_of "$DL/$file.part")
-	if [ "$got" != "$sum" ]; then
-		echo "ОШИБКА: sha256 не сошёлся для $file" >&2
-		echo "       ожидался $sum" >&2
-		echo "       получен  $got" >&2
-		exit 1
-	fi
-	mv "$DL/$file.part" "$DL/$file"
+	for url in $urls; do
+		echo "качаю  $file <- $url"
+		rm -f "$DL/$file.part"
+		if ! curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 900 -o "$DL/$file.part" "$url"; then
+			echo "       источник не ответил: $url"
+			rm -f "$DL/$file.part"
+			continue
+		fi
+		got=$(sha256_of "$DL/$file.part")
+		if [ "$got" != "$sum" ]; then
+			echo "       sha256 не сошлся: $url (ожидался $sum, получен $got)"
+			rm -f "$DL/$file.part"
+			continue
+		fi
+		mv "$DL/$file.part" "$DL/$file"
+		return
+	done
+	echo "ОШИБКА: $file не получен ни с одного источника" >&2
+	exit 1
 }
 
 # Alpine-порт автора: ядро, dtb, корневая файловая система
 mkdir -p "$DL/author"
-get "$AUTHOR_BASE$AUTHOR_KERNEL" author/"$AUTHOR_KERNEL" "$AUTHOR_KERNEL_SHA256"
-get "$AUTHOR_BASE$AUTHOR_DTB"    author/"$AUTHOR_DTB"    "$AUTHOR_DTB_SHA256"
-get "$AUTHOR_BASE$AUTHOR_ROOTFS" author/"$AUTHOR_ROOTFS" "$AUTHOR_ROOTFS_SHA256"
+get "$AUTHOR_BASE$AUTHOR_KERNEL $AUTHOR_MIRROR/$AUTHOR_KERNEL" author/"$AUTHOR_KERNEL" "$AUTHOR_KERNEL_SHA256"
+get "$AUTHOR_BASE$AUTHOR_DTB $AUTHOR_MIRROR/$AUTHOR_DTB" author/"$AUTHOR_DTB" "$AUTHOR_DTB_SHA256"
+get "$AUTHOR_BASE$AUTHOR_ROOTFS $AUTHOR_MIRROR/$AUTHOR_ROOTFS" author/"$AUTHOR_ROOTFS" "$AUTHOR_ROOTFS_SHA256"
 
 # Официальный релиз YaJarvis: модели слова активации и spotcmd
 get "$STATION_URL" station.zip "$STATION_SHA256"
