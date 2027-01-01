@@ -12,6 +12,7 @@ use crate::plan::{self, Plan, ALPINE_VARS};
 use amlogic::store::NAND_WRITE_CHUNK;
 use amlogic::{AmlogicSession, Error, Transport};
 use anyhow::{bail, ensure, Context, Result};
+use std::collections::BTreeMap;
 use std::io::{self, Write};
 
 /// Erase commands are split at this size with an identify keepalive
@@ -143,6 +144,129 @@ pub fn write_image<T: Transport>(s: &mut AmlogicSession<T>, r: &Region) -> Resul
         }
     }
     Ok(())
+}
+
+/// Verify a written UBI image the way the flash really lays it out: `nand write`
+/// skips bad blocks, so after the first one the bytes sit further than in the
+/// image and a byte-exact comparison by offset fails — although every block is
+/// in place. The stock `data` partition has two bad blocks (0xc100000,
+/// 0xc120000 on the owner's board), so [`verify_exact`] could never pass for it
+/// and `restore-stock` died before the stock boot command.
+///
+/// Here the partition is read back erase block by erase block and every block
+/// with a valid VID header is compared with the image block that carries the
+/// same (volume, LEB) — wherever it lies. Requirements: every UBI block of the
+/// image is present with identical data; no unknown block; the volume table is
+/// in place. A block the bootloader refuses to read is a failure (the image
+/// block it should hold is then missing).
+pub fn verify_ubi<T: Transport>(
+    s: &mut AmlogicSession<T>,
+    r: &Region,
+    blk: usize,
+    physical: u32,
+) -> Result<()> {
+    ensure!(
+        r.image.len().is_multiple_of(blk),
+        "{}: образ UBI не кратен блоку стирания",
+        r.name
+    );
+    let want = ubi_blocks(r.image, 0);
+    ensure!(!want.is_empty(), "{}: в образе нет блоков UBI", r.name);
+    // the whole PHYSICAL room of the partition: blocks pushed past the image
+    // size by the skipped bad ones lie there
+    let nblk = physical as usize / blk;
+    ensure!(
+        nblk * blk >= r.image.len(),
+        "{}: раздел {physical:#x} меньше образа",
+        r.name
+    );
+    let mut buf: Vec<u8> = vec![0u8; blk];
+    let mut found: BTreeMap<(u32, u32), Vec<Vec<u8>>> = BTreeMap::new();
+    let mut skipped: Vec<u32> = Vec::new();
+    let mut rejected: Vec<u32> = Vec::new();
+    for i in 0..nblk {
+        let at = r.off + (i * blk) as u32;
+        // the crate identifies before every stage itself (read_nand_range)
+        buf.fill(0);
+        // a `failed:` from a skipped bad block is not an error here: the
+        // gadget still streams the whole block
+        let got = match s.read_nand_range(at, blk as u32, false, &mut buf.as_mut_slice(), &|_| {}) {
+            Ok(n) => n,
+            Err(amlogic::Error::CommandFailed(_)) => {
+                rejected.push(at);
+                continue;
+            }
+            Err(e) => return Err(e).with_context(|| format!("чтение обратно {} на {at:#x}", r.name)),
+        };
+        ensure!(got == blk, "{}: блок {at:#x} прочитан не полностью", r.name);
+        match ubi_blocks(&buf, at).into_iter().next() {
+            Some((key, data)) => {
+                found.entry(key).or_default().push(data);
+            }
+            None => {
+                // only an EC header or blank: erased room (the tail of the partition
+                // after the image's blocks are placed) — not part of the image
+                skipped.push(at);
+            }
+        }
+    }
+    let mut bad: Vec<String> = Vec::new();
+    for ((vol, lnum), data) in &want {
+        match found.remove(&(*vol, *lnum)) {
+            None => bad.push(format!("нет блока тома {vol} LEB {lnum}")),
+            Some(copies) if copies.iter().any(|c| c == data) => {}
+            Some(_) => bad.push(format!("блок тома {vol} LEB {lnum} отличается от образа")),
+        }
+    }
+    for ((vol, lnum), _) in &found {
+        bad.push(format!("лишний блок в томе {vol} LEB {lnum}"));
+    }
+    ensure!(
+        bad.is_empty(),
+        "{}: сверка по блокам UBI не сошлась: {}",
+        r.name,
+        bad.iter().take(6).cloned().collect::<Vec<_>>().join("; ")
+    );
+    log::info!(
+        "сверка {} по блокам UBI: сошлась ({} блоков тома и таблицы, пропуск плохих: {}, всего чистых/пустых: {})",
+        r.name,
+        want.len(),
+        rejected.len(),
+        skipped.len()
+    );
+    Ok(())
+}
+
+/// The UBI blocks of a buffer: (volume id, LEB) → the data area of the PEB.
+/// Blocks without a VID header (erased, EC-only, layout-volume records) are
+/// not listed.
+fn ubi_blocks(buf: &[u8], _base: u32) -> BTreeMap<(u32, u32), Vec<u8>> {
+    let blk = buf.len();
+    let mut out = BTreeMap::new();
+    let mut base = 0usize;
+    while base + crate::ubi::PEB_SIZE as usize <= blk {
+        let b = &buf[base..base + crate::ubi::PEB_SIZE as usize];
+        base += crate::ubi::PEB_SIZE as usize;
+        if let Ok(Some((vol, lnum, data))) = ubi_peb(b) {
+            out.insert((vol, lnum), data);
+        }
+    }
+    out
+}
+
+/// One PEB with a valid VID header: (volume id, LEB, data area).
+fn ubi_peb(b: &[u8]) -> Result<Option<(u32, u32, Vec<u8>)>> {
+    use ubifs::ubi::{UBI_VID_HDR_SIZE, VidHeader};
+    if b.len() < crate::ubi::PEB_SIZE as usize {
+        return Ok(None);
+    }
+    // the VID header sits in the first min I/O unit after the EC header
+    let v = &b[crate::ubi::MIN_IO_SIZE as usize..crate::ubi::MIN_IO_SIZE as usize + UBI_VID_HDR_SIZE];
+    let Ok(vh) = VidHeader::parse(v) else {
+        return Ok(None);
+    };
+    let data = b[2 * crate::ubi::MIN_IO_SIZE as usize..].to_vec();
+    Ok(Some((vh.vol_id, vh.lnum, data)))
 }
 
 /// Counts the bytes of a read-back that differ from the expected image.
@@ -414,6 +538,56 @@ pub fn env_dry_run<T: Transport>(s: &mut AmlogicSession<T>, plan: &Plan) -> Resu
     Ok(())
 }
 
+/// Diagnostic: read a raw NAND range into a file, block by erase block, and never stop on
+/// a rejected command — the blocks that could not be read are recorded as 0x00-filled
+/// and listed. Nothing is written to the flash. For the owner's analysis of a partition
+/// with bad blocks (the stock `data` has two: the read-back comparison of
+/// [`verify_exact`] does not skip them).
+pub fn nand_dump<T: Transport>(
+    s: &mut AmlogicSession<T>,
+    off: u32,
+    len: u32,
+    blk: u32,
+    out: &std::path::Path,
+) -> Result<Vec<u32>> {
+    use std::io::Write;
+    let mut f = std::fs::File::create(out).with_context(|| format!("создание {}", out.display()))?;
+    let mut unreadable = Vec::new();
+    let mut done = 0u32;
+    while done < len {
+        let n = blk.min(len - done);
+        let at = off + done;
+        s.identify().context("identify-keepalive")?;
+        let mut buf: Vec<u8> = vec![0u8; n as usize];
+        let mut ok = true;
+        let r = s
+            .read_nand_range(at, n, false, &mut buf.as_mut_slice(), &|_| {})
+            .with_context(|| format!("чтение {at:#x}+{n:#x}"));
+        match r {
+            Ok(got) if got == n as usize => {}
+            other => {
+                log::warn!("блок {at:#x}+{n:#x} не прочитан: {other:?}");
+                for b in buf.iter_mut() { *b = 0; }
+                ok = false;
+            }
+        }
+        f.write_all(&buf)?;
+        if !ok {
+            unreadable.push(at);
+        }
+        done += n;
+    }
+    f.flush()?;
+    log::info!(
+        "прочитано {:#x}..{:#x} → {}; нечитаемых блоков: {}",
+        off,
+        off + len,
+        out.display(),
+        unreadable.len()
+    );
+    Ok(unreadable)
+}
+
 /// The stock boot command of fw 44.90.
 pub const STOCK_BOOTCMD: &str = "run storeboot";
 
@@ -484,10 +658,22 @@ pub fn write_partitions<T: Transport>(
         };
         write_image(s, &r)?;
         if verify {
-            verify_exact(s, &r)?;
+            // a UBI image (the stock `data`) is laid out around bad blocks: compare
+            // by UBI block, not by offset
+            if is_ubi_image(img.image) {
+                verify_ubi(s, &r, plan::ERASE_BLOCK, physical)?;
+            } else {
+                verify_exact(s, &r)?;
+            }
         }
     }
     Ok(())
+}
+
+/// Whether a partition image starts with a UBI erase-counter header.
+fn is_ubi_image(image: &[u8]) -> bool {
+    image.len() >= crate::ubi::PEB_SIZE as usize * 2
+        && crate::ubi::parse_dump(image).is_ok()
 }
 
 /// The stock rollback: the five stock partitions from the backup, then
@@ -1054,6 +1240,124 @@ mod tests {
         steps.extend(env_capture_steps("bootargs=ubi.mtd=ubi\ncw=1\nwx=x\nwz=y\n"));
         let err = run(steps, |s| env_dry_run(s, &p)).err().unwrap().to_string();
         assert!(err.contains("bootargs"), "{err}");
+    }
+
+    /// The steps `verify_ubi` consumes: it identifies itself, then reads each erase block
+    /// through the crate's stage (mw.b sentinel, nand read, upload, bursts).
+    fn ubi_readback_steps(off: u32, flash: &[u8]) -> Vec<Step> {
+        let mut steps = Vec::new();
+        for (i, b) in flash.chunks(plan::ERASE_BLOCK).enumerate() {
+            steps.extend(read_stage_steps(off + (i * plan::ERASE_BLOCK) as u32, b));
+        }
+        steps
+    }
+
+    /// A UBI image whose second data block could not be written at its offset:
+    /// the bootloader skipped a bad block, so LEB 1 sits one erase block further.
+    /// The exact-by-offset comparison fails; the block comparison must pass.
+    #[test]
+    fn ubi_verification_follows_bad_block_skips() {
+        use ubifs::ubi::{UBI_VID_DYNAMIC, UBI_VID_STATIC, VidHeader};
+        let peb = |vol: u32, lnum: u32, fill: u8, vt: u8| {
+            let mut b = vec![0xffu8; plan::ERASE_BLOCK];
+            let ec = ubifs::ubi::EcHeader { ec: 1, vid_hdr_offset: 2048, data_offset: 4096, image_seq: 7 };
+            b[..64].copy_from_slice(&ec.to_bytes());
+            let vh = VidHeader { vol_type: vt, copy_flag: 0, compat: 0, vol_id: vol, lnum, data_size: 0, used_ebs: 0, data_pad: 0, data_crc: 0 };
+            b[2048..2048 + 64].copy_from_slice(&vh.to_bytes());
+            b[4096..].fill(fill);
+            b
+        };
+        let table = peb(0x7fff_efff, 0, 0x00, UBI_VID_STATIC);
+        // image: table, LEB0 (0xAA), LEB1 (0xBB), LEB2 (0xCC)
+        let image: Vec<u8> = [table.clone(), peb(0, 0, 0xAA, UBI_VID_DYNAMIC), peb(0, 1, 0xBB, UBI_VID_DYNAMIC), peb(0, 2, 0xCC, UBI_VID_DYNAMIC)].concat();
+        // on flash: LEB1 is one block further (a bad block was skipped there)
+        let erased = vec![0xffu8; plan::ERASE_BLOCK];
+        let flash: Vec<u8> = [table, peb(0, 0, 0xAA, UBI_VID_DYNAMIC), erased.clone(), peb(0, 1, 0xBB, UBI_VID_DYNAMIC), peb(0, 2, 0xCC, UBI_VID_DYNAMIC)].concat();
+        assert_ne!(image, flash[..image.len()]);
+        assert!(is_ubi_image(&image));
+
+        // the partition is physically one block longer than the image (a bad block was skipped)
+        let physical = 5 * plan::ERASE_BLOCK as u32;
+        let off = 0x0b20_0000u32;
+
+        // the exact comparison of the shifted flash notices the shift
+        let mut sink = Compare { expected: &image, pos: 0, bad: 0, first_bad: None };
+        sink.write_all(&flash[..image.len()]).unwrap();
+        assert!(sink.first_bad.is_some(), "exact comparison should notice the shift");
+
+        // …while the block comparison passes
+        run(ubi_readback_steps(off, &flash), |s| {
+            verify_ubi(s, &Region { name: "data", image: &image, off, ram: amlogic::RAM_SCRATCH }, plan::ERASE_BLOCK, physical)
+        })
+        .unwrap();
+
+        // a missing block (LEB 1 never arrived) is caught
+        let broken: Vec<u8> = [peb(0x7fff_efff, 0, 0x00, UBI_VID_STATIC), peb(0, 0, 0xAA, UBI_VID_DYNAMIC), erased.clone(), peb(0, 2, 0xCC, UBI_VID_DYNAMIC), erased.clone()].concat();
+        let err = run(ubi_readback_steps(off, &broken), |s| {
+            verify_ubi(s, &Region { name: "data", image: &image, off, ram: amlogic::RAM_SCRATCH }, plan::ERASE_BLOCK, physical)
+        })
+        .err()
+        .unwrap()
+        .to_string();
+        assert!(err.contains("LEB 1"), "{err}");
+
+        // a corrupted block is caught too
+        let mut corrupted = flash.clone();
+        corrupted[3 * plan::ERASE_BLOCK + 4096 + 100] ^= 0x01;
+        let err = run(ubi_readback_steps(off, &corrupted), |s| {
+            verify_ubi(s, &Region { name: "data", image: &image, off, ram: amlogic::RAM_SCRATCH }, plan::ERASE_BLOCK, physical)
+        })
+        .err()
+        .unwrap()
+        .to_string();
+        assert!(err.contains("отличается"), "{err}");
+    }
+
+    /// `verify_ubi` on the REAL stock `data` image with its two factory bad blocks. The
+    /// image is secret (account tokens) and never enters the repository: the test reads
+    /// it from CAPSULA_TEST_DATA_IMAGE and builds the on-flash layout itself (bad blocks
+    /// at physical positions 120 and 121 — as on the owner's board, 2027-01-01). Without
+    /// the variable the test is skipped.
+    #[test]
+    fn verify_ubi_passes_on_the_real_stock_data_image() {
+        let Ok(p) = std::env::var("CAPSULA_TEST_DATA_IMAGE") else {
+            eprintln!("пропущен: нет CAPSULA_TEST_DATA_IMAGE");
+            return;
+        };
+        let img = std::fs::read(std::path::PathBuf::from(p)).unwrap();
+        assert!(is_ubi_image(&img));
+        let blk = plan::ERASE_BLOCK;
+        let n = img.len() / blk;
+        let bad = [120usize, 121usize];
+        let erased = vec![0xffu8; blk];
+        let mut flash: Vec<u8> = Vec::with_capacity((n + bad.len()) * blk);
+        let mut li = 0usize;
+        for pi in 0..n + bad.len() {
+            if bad.contains(&pi) {
+                flash.extend_from_slice(&erased);
+            } else {
+                flash.extend_from_slice(&img[li * blk..(li + 1) * blk]);
+                li += 1;
+            }
+        }
+        assert_eq!(li, n);
+        // what restore-stock hit: the exact-by-offset comparison of this layout fails
+        let mut sink = Compare { expected: &img, pos: 0, bad: 0, first_bad: None };
+        sink.write_all(&flash[..img.len()]).unwrap();
+        assert!(sink.first_bad.is_some());
+
+        let off = 0x0b20_0000u32;
+        let steps = ubi_readback_steps(off, &flash);
+        let total = steps.len();
+        let mut s = AmlogicSession::new(MockTransport::new(steps), EP_IN, EP_OUT);
+        verify_ubi(
+            &mut s,
+            &Region { name: "data", image: &img, off, ram: amlogic::RAM_SCRATCH },
+            blk,
+            flash.len() as u32,
+        )
+        .unwrap();
+        assert_eq!(s.transport().pos, total);
     }
 
     #[test]

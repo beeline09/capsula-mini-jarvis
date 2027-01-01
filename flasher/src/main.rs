@@ -130,6 +130,19 @@ enum Command {
     /// Only the Alpine boot environment (the flash is left as it is): the ten variables,
     /// saveenv, a read-back check, a reset
     AlpineEnv,
+    /// Диагностика: прочитать сырой диапазон NAND в файл (по блокам стирания, не останавливаясь
+    /// на отказе загрузчика; ничего не записывается)
+    NandDump {
+        /// Смещение в NAND (hex)
+        #[arg(long, value_name = "HEX", value_parser = parse_hex)]
+        off: usize,
+        /// Длина (hex)
+        #[arg(long, value_name = "HEX", value_parser = parse_hex)]
+        len: usize,
+        /// Выходной файл
+        #[arg(long, value_name = "FILE")]
+        out: PathBuf,
+    },
     /// Репетиция шага первой загрузки на настоящем u-boot — только в ОЗУ, без saveenv:
     /// переменные kr/cw/wa/wb/wc и ответы выполняются, результат сверяется чтением,
     /// затем перезагрузка (сохранённое окружение не трогается)
@@ -245,6 +258,17 @@ fn run(cli: &Cli, wait: Option<Duration>) -> Result<()> {
         Command::RestoreStock => restore_stock(cli, wait),
         Command::AlpineEnv => alpine_env(cli, wait),
         Command::EnvDryRun => env_dry_run_cmd(cli, wait),
+        Command::NandDump { off, len, out } => {
+            log::info!("ДИАГОСТИКА: читаю NAND {off:#x}+{len:#x} в файл; ничего не записывается");
+            let mut s = window::catch_window(wait)?;
+            info(&mut s, false)?;
+            let bad = ops::nand_dump(&mut s, *off as u32, *len as u32, plan::ERASE_BLOCK as u32, out)?;
+            for at in &bad {
+                log::warn!("  нечитаемый блок: {at:#x}");
+            }
+            log::info!("{LEFT_IN_DOWNLOAD}");
+            Ok(())
+        }
         Command::ExtractStock { out } => {
             let b = backup::verify(&backup_dir(cli)?)?;
             log::info!("читаю стоковую систему из {}", b.dir.join("system_a.bin").display());
