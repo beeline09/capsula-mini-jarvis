@@ -134,6 +134,7 @@ static const char *spi_path = "/dev/spidev0.0";
 static int spi_is_file;		/* стенд: CAPSULA_FACE_SPI указывает на файл, а не на spidev */
 static const char *input_path;
 static const char *amixer = AMIXER " -c 0 sget Master";
+static int not_capsula;		/* чужая колонка: на init отвечаем ошибкой и выходим */
 
 static int sys_write(const char *path, const void *buf, size_t len)
 {
@@ -1464,6 +1465,10 @@ static void serve(void)
 		if (!json_string(frame_buf, "method", method, sizeof method)) {
 			/* Запрос ядра. */
 			if (!strcmp(method, "init")) {
+				if (not_capsula) {
+					reply_error(id, "Плагин только для VK Capsula Mini: на этой колонке нет его дисплея и кольца");
+					break;
+				}
 				if ((long long)json_number(frame_buf, "api", 0) != 2) {
 					reply_error(id, "Unsupported plugin protocol");
 					break;
@@ -1568,6 +1573,33 @@ static void on_signal(int sig)
 	stopping = 1;
 }
 
+/* Колонка опознаётся по дереву устройств: model «VK Capsula Mini (Amlogic A113X)»,
+ * compatible «vk,capsula-mini, amlogic,a113d, …». Чужая колонка — плагин не запускается
+ * (ядро показывает ошибку из init в карточке плагина). */
+static int model_is_capsula(void)
+{
+	static const char *paths[] = {
+		"/proc/device-tree/model",
+		"/proc/device-tree/compatible",
+	};
+	FILE *f;
+	char buf[256];
+	size_t n;
+	unsigned i;
+
+	for (i = 0; i < sizeof paths / sizeof paths[0]; i++) {
+		f = fopen(paths[i], "rb");
+		if (!f)
+			continue;
+		n = fread(buf, 1, sizeof buf - 1, f);
+		fclose(f);
+		buf[n] = 0;
+		if (strstr(buf, "VK Capsula Mini") || strstr(buf, "vk,capsula-mini"))
+			return 1;
+	}
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	const char *env;
@@ -1594,6 +1626,11 @@ int main(int argc, char **argv)
 		amixer = env;
 	if ((env = getenv("CAPSULA_FACE_DATA")))
 		data_dir = env;
+
+	/* Плагин рисует на железе Capsula. На чужой колонке — молча отвечаем на init
+	 * ошибкой (см. serve) и не трогаем устройства. Стенд (--demo, CAPSULA_FACE_SYS)
+	 * проверку не проходит. */
+	not_capsula = !sys_root && !spi_is_file && !model_is_capsula();
 
 	discover();
 	/* Триггеры двоеточия — себе: мигание, оставленное clockdisp, больше не мешает. */
