@@ -22,10 +22,12 @@ https://alpinelinux.org, each package under its own license (MIT для базо
 
 ## YaJarvis
 
-Ядро `jarvisd` и `jarvis-vqe` собираются из исходников YaJarvis (MIT License, © 2026 newfpv)
-— ревизия `JARVIS_REV` в `kit/versions.conf`: upstream main (v0.11.8) с ветками PR #397, #398,
-#400 из форка beeline09/YaJarvis. Модели слова активации (`wake.bin`, `oww.bin`,
-`wake_oww.bin`) и `spotcmd` взяты из официального релиза v0.11.8 без изменений.
+Ядро `jarvisd` и `jarvis-vqe` собираются из исходников официального релиза YaJarvis
+(MIT License, © 2026 newfpv) — ревизия `JARVIS_REV` в `kit/versions.conf` (тег v0.11.10),
+без патчей. Поддержка Capsula Mini (вход микрофона через FIFO, шкала движка биометрии,
+возобновление потока — PR #397, #398, #400) входит в сам YaJarvis начиная с 0.11.10.
+Модели слова активации (`wake.bin`, `oww.bin`, `wake_oww.bin`) и `spotcmd` взяты из того же
+официального релиза без изменений.
 https://github.com/newfpv/YaJarvis
 
 ## Плагины Jarvis (подробности — `kit/plugins.list`, версии закреплены хешами)

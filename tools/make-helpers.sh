@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Внутри контейнера tools/helpers.Dockerfile: собирает помощники комплекта — статические aarch64 musl.
 #   /repo  — этот репозиторий (только чтение)
-#   /yj    — исходники YaJarvis ревизии JARVIS_REV (для jarvis-vqe)
+#   /yj    — исходники YaJarvis официального релиза (тег JARVIS_REV) — для jarvis-vqe
 #   /in    — ecapa.bin и эталон (выход export_ecapa.py), могут отсутствовать
 #   /out/helpers — результат: capsula-keys, capsula-face, capsula-aac-relay, capsula-bio, jarvis-vqe
 set -eu
@@ -40,12 +40,13 @@ if [ -f /in/ecapa.bin ]; then
 	/out/helpers/capsula-bio --thresholds
 fi
 
-echo "== jarvis-vqe (вход микрофона через FIFO, ветка capsula-kit)"
+echo "== jarvis-vqe (вход микрофона через FIFO; исходники официального релиза)"
 grep -q '"--input-fifo"' /yj/station/jarvis_vqe.c || { echo "в jarvis_vqe.c нет --input-fifo — не та ревизия" >&2; exit 1; }
 gcc -O2 -Wall -static -o /out/helpers/jarvis-vqe /yj/station/jarvis_vqe.c -ldl -lm
 strip /out/helpers/jarvis-vqe
 # тест FIFO из репозитория YaJarvis (компилирует свою копию и гоняет её на синтетическом сигнале);
-# проверка числа отсчётов timed-за-секунду — под нагрузкой машины случается недобора, даём три попытки
+# он считает отсчёты за фиксированные секунды, а jarvis-vqe при уходе писателя спит 10 мс —
+# в контейнере на общей машине случается недобор (амплитуды при этом верные), даём три попытки
 ok=1
 for attempt in 1 2 3; do
 	if CC=cc sh /yj/station/tests/vqe-fifo.sh > "$W/vqe-fifo.log" 2>&1; then ok=0; break; fi

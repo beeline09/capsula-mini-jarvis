@@ -4,7 +4,7 @@
 #   /in/author_rootfs.ubi   Alpine-порт автора — корневая файловая система (ubi0:rootfs)
 #   /in/stock.tar.xz        стоковые звуковые библиотеки (vendor/stock/opt-stock-44.90.tar.xz)
 #   /in/helpers/            capsula-keys, capsula-face, capsula-aac-relay, capsula-bio, jarvis-vqe
-#   /in/jarvisd             ядро Jarvis (ветка capsula-kit)
+#   /in/jarvisd             ядро Jarvis — готовый официальный бинарник из релиза
 #   /in/station/            wake.bin, oww.bin, wake_oww.bin, spotcmd — официальный релиз YaJarvis
 #   /in/ecapa.bin           модель биометрии голоса
 #   /in/plugins/*.zip       плагины (kit/plugins.list)

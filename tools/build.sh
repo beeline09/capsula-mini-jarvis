@@ -4,6 +4,7 @@
 # ubuntu-24.04-arm) — на компьютере ничего не компилируется и не ставится вне контейнеров.
 #   tools/build.sh [стадия ...]
 # Стадии (по умолчанию все, по порядку): fetch ecapa jarvisd helpers image
+# jarvisd = готовое официальное ядро из релиза + исходники тега (нужны сборке jarvis-vqe)
 # Результат в build/out/: helpers/, jarvisd, ecapa.bin (+ эталон), rootfs.ubi, fstree.txt,
 # BUILD-INFO.txt, SHA256SUMS.txt.
 # Переменные окружения:
@@ -54,7 +55,14 @@ if want ecapa; then
 fi
 
 if want jarvisd; then
-	log "стадия jarvisd: ядро Jarvis из $JARVIS_REPO@$JARVIS_REV"
+	log "стадия jarvisd: официальное ядро Jarvis $JARVIS_VERSION из релиза + исходники тега для jarvis-vqe"
+	[ -f "$DL/station.zip" ] || die "нет station.zip — сначала стадия fetch"
+	# ядро — готовый бинарник автора из релиза
+	unzip -q -o "$DL/station.zip" jarvisd -d "$BUILD/station-official"
+	cp "$BUILD/station-official/jarvisd" "$OUT/jarvisd"
+	chmod 755 "$OUT/jarvisd"
+	log "jarvisd: $(ls -la "$OUT/jarvisd" | awk '{print $5}') байт, sha256 $(sha256_of "$OUT/jarvisd" | cut -c1-16)…"
+	# исходники того же тега — для jarvis-vqe и его теста
 	if [ -n "${JARVIS_SRC:-}" ]; then
 		SRC="$JARVIS_SRC"
 	else
@@ -70,19 +78,7 @@ if want jarvisd; then
 	git -C "$SRC" cat-file -e "$JARVIS_REV^{commit}" || die "в $SRC нет ревизии $JARVIS_REV"
 	CTX="$BUILD/ctx-jarvisd"
 	rm -rf "$CTX"; mkdir -p "$CTX"
-	git -C "$SRC" archive "$JARVIS_REV" jarvis station models plugins jarvisd/ui package.json package-lock.json \
-		| tar -x -C "$CTX"
-	[ -f "$CTX/package-lock.json" ] || die "в ревизии нет package-lock.json"
-	( docker build --progress=plain ${DOCKER_BUILD_ARGS:-} \
-		--build-arg JARVIS_VERSION="$JARVIS_VERSION" --build-arg JARVIS_REPO="${JARVIS_REPO#https://github.com}" \
-		-t capsula-kit-jarvisd -f "$HERE/tools/jarvisd.Dockerfile" "$CTX" ) > "$BUILD/jarvisd-build.log" 2>&1 \
-		|| { grep -n -B2 -A14 -E "^#[0-9]+ +[0-9.]+ error" "$BUILD/jarvisd-build.log" | head -n 80; tail -n 25 "$BUILD/jarvisd-build.log"; exit 1; }
-	tail -n 6 "$BUILD/jarvisd-build.log"
-	docker rm -f capsula-kit-jarvisd-out >/dev/null 2>&1 || true
-	docker create --name capsula-kit-jarvisd-out capsula-kit-jarvisd >/dev/null
-	docker cp capsula-kit-jarvisd-out:/out/jarvisd "$OUT/jarvisd"
-	docker rm capsula-kit-jarvisd-out >/dev/null
-	log "jarvisd: $(ls -la "$OUT/jarvisd" | awk '{print $5}') байт, sha256 $(sha256_of "$OUT/jarvisd" | cut -c1-16)…"
+	git -C "$SRC" archive "$JARVIS_REV" station | tar -x -C "$CTX"
 fi
 
 if want helpers; then
