@@ -128,4 +128,33 @@ rm -rf "$D/dl"; mkdir -p "$D/dl"
 grep -q "установлен" "$D/run-dry.log" || fail "dry-run установки не дошёл до конца"
 ( cd "$KIT/macos" && KIT_DOWNLOADS="$D/dl" PATH="$D/shim:$PATH" bash ./install.sh --wifi --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" < /dev/null > "$D/run-dry-wifi.log" 2>&1 )
 grep -q "alpine-env" "$D/run-dry-wifi.log" || fail "dry-run --wifi не дошёл до alpine-env"
-echo "установщик: ok — реальный режим (бэкап, --ubi, повтор после неполного снимка) и dry-run (установка, --wifi)"
+# 6. install.command (двойной щелчок) передаёт аргументы: --update с папкой бэкапа
+#    колонки, на которой уже Alpine (issue #1: пользователь прошился вручную)
+cp "$HERE/macos/install.command" "$KIT/"
+SN_A=$KIT_TEST_SN
+cat > "$KIT/bin/capsula-flash" <<'EOF'
+#!/bin/sh
+echo "capsula-flash 0.1.0 (test)"
+case " $* " in
+	*" info "*) echo "колонка $KIT_TEST_SN, bootcmd=\"run kb kf kg ka kr;run kc kd\""; echo "окружение Alpine-порта"; exit 0 ;;
+	*" check-backup "*) exit 0 ;;
+esac
+echo "FLASH $*" >> "$KIT_TEST_TRACE"
+exit 0
+EOF
+UB="$D/stock-backup/0393A7E07271CAAF"; mkdir -p "$UB"
+for f in boot_a boot_b system_a system_b data; do echo b > "$UB/$f.bin"; done
+echo '{"status": "complete"}' > "$UB/manifest.json"
+cat > "$D/shim/ping" <<'EOF'
+#!/bin/sh
+exit 2
+EOF
+chmod +x "$D/shim/ping" "$KIT/bin/capsula-flash"
+# заглушка заменена — контрольные суммы комплекта пересчитываются (установщик их сверяет)
+(cd "$KIT" && shasum -a 256 bin/* fw/* > SHA256SUMS.txt 2>/dev/null || sha256sum bin/* fw/* > SHA256SUMS.txt)
+: > "$KIT_TEST_TRACE"
+( cd "$KIT" && KIT_DOWNLOADS="$D/dl" PATH="$D/shim:$PATH" bash ./install.command --update "$UB" --yes --ssid "Сеть" --psk "demo-pass-1" < /dev/null > "$D/run-upd.log" 2>&1 )
+grep -q "колонка уже с Alpine — обновляем образ" "$D/run-upd.log" || fail "--update не распознал Alpine: $(sed 's/\x1b\[[0-9;]*m//g' "$D/run-upd.log" | grep -E 'ОСТАНОВЛЕНО' | head -n 1)"
+grep -q -- "--backup $UB " "$KIT_TEST_TRACE" || fail "--update: прошивальщику передана не та папка бэкапа"
+grep -q "установлен" "$D/run-upd.log" || fail "--update не дошёл до конца"
+echo "установщик: ok — реальный режим (бэкап, --ubi, повтор после неполного снимка), --update через install.command, dry-run (установка, --wifi)"

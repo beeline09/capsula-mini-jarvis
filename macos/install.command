@@ -4,4 +4,5 @@
 # Если macOS не даёт открыть: правый щелчок → «Открыть», либо в Terminal:
 #   bash "<папка комплекта>/macos/install.sh"
 cd "$(dirname "$0")" || exit 1
-exec bash macos/install.sh
+# аргументы передаются установщику (например, --update КАТ или --wifi)
+exec bash macos/install.sh "$@"
