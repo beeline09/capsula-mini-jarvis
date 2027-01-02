@@ -69,6 +69,15 @@ cat > "$D/shim/sleep" <<'EOF'
 exit 0
 EOF
 chmod +x "$D/shim/ping" "$D/shim/sleep"
+# установщик работает только на macOS и проверяет это (uname -s = Darwin); конвейер идёт
+# на Linux — заглушка отвечает за macOS, а проверка в установщике остаётся как есть
+if [ "$(uname -s)" != Darwin ]; then
+	cat > "$D/shim/uname" <<'EOF'
+#!/bin/sh
+echo Darwin
+EOF
+	chmod +x "$D/shim/uname"
+fi
 # установщик в конце открывает папку бэкапа в Finder — в тесте (и в конвейере) это не нужно
 cat > "$D/shim/open" <<'EOF'
 #!/bin/sh
