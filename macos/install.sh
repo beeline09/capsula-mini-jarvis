@@ -369,8 +369,16 @@ if [ "$MODE" = install ]; then
 			}
 		done
 		( cd "$WORK" && "$JB" --wait 0 backup ) || die "бэкап не снят — колонка не тронута, на ней остался сток"
-		SN="$(ls "$WORK/backup" 2>/dev/null | head -n 1)"
-		[ -n "$SN" ] && [ -d "$WORK/backup/$SN" ] || die "capsula-jb не оставил папку бэкапа"
+		# серийник известен с шага 4 — берём строго его папку. Иначе (тёплая загрузка:
+		# загрузчик не выдал deviceid) — только если папка в backup/ единственная: лишняя
+		# папка, положенная руками, не должна превратиться в «бэкап этой колонки»
+		if [ -n "$SN" ] && [ -d "$WORK/backup/$SN" ]; then
+			:
+		else
+			n="$(ls "$WORK/backup" 2>/dev/null | wc -l | tr -d ' ')"
+			SN="$(ls "$WORK/backup" 2>/dev/null | head -n 1)"
+			[ "$n" = 1 ] && [ -n "$SN" ] || die "capsula-jb не оставил папку бэкапа (в $WORK/backup папок: $n)"
+		fi
 	fi
 	BACKUP_DIR="$DOWNLOADS/VK-Capsula-Mini-stock-$SN-$STAMP"
 	# снимок должен быть полным: манифест capsula-jb говорит об этом сам
