@@ -25,6 +25,8 @@ KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FLASH="$KIT_DIR/bin/capsula-flash"
 JB="$KIT_DIR/bin/capsula-jb"
 FW="$KIT_DIR/fw"
+# образ комплекта лежит как fw/rootfs.ubi — прошивальщику указываем его явно
+IMAGES=(--image "$FW/Image" --dtb "$FW/vk-mini-a113x.dtb" --ubi "$FW/rootfs.ubi")
 USB_HOST=192.168.14.14       # сеть по кабелю USB-C после загрузки Alpine
 ROOT_PW=1                    # пароль root в образе (как у автора порта); как сменить — в README
 PANEL_URL=""
@@ -77,7 +79,16 @@ elapsed() { printf '%d мин %02d с' $(( (SECONDS-T_START)/60 )) $(( (SECONDS-
 die() {
 	printf '\n\033[31mОСТАНОВЛЕНО: %s\033[0m\n\n' "$*" >&2
 	printf 'Ничего страшного не случилось: ' >&2
-	[ -n "$BACKUP_DIR" ] && printf 'бэкап лежит в %s. ' "$BACKUP_DIR" >&2
+	if [ -n "$BACKUP_DIR" ] && [ -d "$BACKUP_DIR" ]; then
+		printf 'бэкап лежит в %s. ' "$BACKUP_DIR" >&2
+	elif [ -d "$WORK/backup" ]; then
+		# в рабочей папке остался недоделанный снимок; он будет снят заново при
+		# следующем запуске (см. шаг бэкапа). Здесь ничего не удаляем: в этой папке
+		# может лежать и копия, положенная руками
+		printf 'недоделанный снимок — в %s (при повторном запуске будет снят заново). ' "$WORK/backup" >&2
+	else
+		printf 'колонка не тронута. ' >&2
+	fi
 	printf 'Лог: %s\n' "$LOG" >&2
 	exit 1
 }
@@ -299,7 +310,7 @@ if [ "$MODE" = wifi ]; then
 	else
 		catch_window
 		export_provision
-		"$FLASH" --fw "$FW" --yes --wait 0 alpine-env || die "не удалось записать окружение"
+		"$FLASH" --fw "$FW" "${IMAGES[@]}" --yes --wait 0 alpine-env || die "не удалось записать окружение"
 		ok "окружение записано и сверено; колонка перезагружается и подключится к «${SSID}»"
 	fi
 	unset PSK
@@ -346,11 +357,27 @@ if [ "$MODE" = install ]; then
 	if [ $DRY_RUN = 1 ]; then
 		SN="${SN:-DRYRUN}"; mkdir -p "$WORK/backup/$SN"
 	else
-		"$JB" --wait 0 backup || die "бэкап не снят — колонка не тронута, на ней остался сток"
+		# capsula-jb кладёт бэкап в backup/<серийник> ОТНОСИТЕЛЬНО текущего каталога:
+		# запускаем его из рабочей папки, иначе бэкап окажется в папке комплекта.
+		# Недоделанный снимок прошлой попытки он сам не продолжит («бэкап уже есть»):
+		# снимаем такой каталог перед запуском — это только наш незавершённый снимок
+		for old in "$WORK"/backup/*/manifest.json; do
+			[ -f "$old" ] || continue
+			grep -q '"status" *: *"\(complete\|warnings\)"' "$old" || {
+				log "убираю недоделанный снимок прошлой попытки: $(dirname "$old")"
+				rm -rf "$(dirname "$old")"
+			}
+		done
+		( cd "$WORK" && "$JB" --wait 0 backup ) || die "бэкап не снят — колонка не тронута, на ней остался сток"
 		SN="$(ls "$WORK/backup" 2>/dev/null | head -n 1)"
 		[ -n "$SN" ] && [ -d "$WORK/backup/$SN" ] || die "capsula-jb не оставил папку бэкапа"
 	fi
 	BACKUP_DIR="$DOWNLOADS/VK-Capsula-Mini-stock-$SN-$STAMP"
+	# снимок должен быть полным: манифест capsula-jb говорит об этом сам
+	# (warnings — полный снимок с предупреждениями, capsula-jb считает его готовым)
+	grep -q '"status" *: *"\(complete\|warnings\)"' "$WORK/backup/$SN/manifest.json" 2>/dev/null \
+		|| die "бэкап неполный (манифест не complete) — снимок лежит в $WORK/backup/$SN, запустите ещё раз"
+	# одно переименование: рабочая папка становится папкой бэкапа
 	mv "$WORK" "$BACKUP_DIR"
 	WORKDIR="$BACKUP_DIR"
 	exec > >(tee -a "$BACKUP_DIR/install-log.txt") 2>&1
@@ -388,7 +415,7 @@ if [ $DRY_RUN = 1 ]; then
 else
 	export_provision
 	WAIT_HINT="окно загрузчика закрылось: выключите и включите питание колонки ещё раз."
-	run_waiting "$FLASH" --fw "$FW" --backup "$FLASH_BACKUP" --yes --wait 0 flash \
+	run_waiting "$FLASH" --fw "$FW" "${IMAGES[@]}" --backup "$FLASH_BACKUP" --yes --wait 0 flash \
 		|| die "прошивка не удалась — подробности выше в логе. Путь назад: --restore-stock из бэкапа"
 fi
 unset PSK CAPSULA_WIFI_PSK
