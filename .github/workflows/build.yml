@@ -128,21 +128,9 @@ jobs:
           if [[ "${GITHUB_REF_TYPE}" == tag ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-nightly.$(date -u +%Y%m%d).${GITHUB_SHA::7}"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"; echo "$V"
       - name: Установщик — настоящий прогон с заглушками по контракту (без железа)
-        # реальный режим (не dry-run): ловит неверный каталог бэкапа, забытый аргумент,
-        # чужую папку в backup — всё, что было в issue #1
+        # реальный режим (ловит неверный каталог бэкапа, забытый аргумент, чужую папку
+        # в backup — всё, что было в issue #1) и dry-run обоих режимов
         run: bash tools/installer-test.sh
-      - name: Установщик — dry-run (режимы установки и --wifi)
-        run: |
-          # сам установщик из репозитория + пустышки вместо бинарников: сценарий должен пройти целиком
-          D=$(mktemp -d); mkdir -p "$D/kit/bin" "$D/kit/fw" "$D/kit/macos" "$D/dl"
-          cp macos/install.sh "$D/kit/macos/"; cp macos/install.command "$D/kit/"; echo "# r" > "$D/kit/README.md"
-          printf '#!/bin/sh\necho "capsula-flash 0 (dry)"\n' > "$D/kit/bin/capsula-flash"; cp "$D/kit/bin/capsula-flash" "$D/kit/bin/capsula-jb"; chmod +x "$D/kit/bin/"*
-          echo x > "$D/kit/fw/Image"; echo x > "$D/kit/fw/vk-mini-a113x.dtb"; echo x > "$D/kit/fw/rootfs.ubi"
-          (cd "$D/kit" && sha256sum bin/* fw/* > SHA256SUMS.txt)
-          KIT_DOWNLOADS="$D/dl" bash "$D/kit/macos/install.sh" --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" --tz Europe/Moscow < /dev/null > "$D/run.log" 2>&1
-          grep -q "установлен" "$D/run.log" && echo "установщик: dry-run пройден" || { cat "$D/run.log"; exit 1; }
-          KIT_DOWNLOADS="$D/dl" bash "$D/kit/macos/install.sh" --wifi --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" < /dev/null > "$D/run-wifi.log" 2>&1
-          grep -q "alpine-env" "$D/run-wifi.log" && echo "режим --wifi: dry-run пройден" || { cat "$D/run-wifi.log"; exit 1; }
       - name: zip + sha256
         run: |
           V="${{ steps.ver.outputs.version }}"

@@ -382,9 +382,12 @@ if [ "$MODE" = install ]; then
 	fi
 	BACKUP_DIR="$DOWNLOADS/VK-Capsula-Mini-stock-$SN-$STAMP"
 	# снимок должен быть полным: манифест capsula-jb говорит об этом сам
-	# (warnings — полный снимок с предупреждениями, capsula-jb считает его готовым)
-	grep -q '"status" *: *"\(complete\|warnings\)"' "$WORK/backup/$SN/manifest.json" 2>/dev/null \
-		|| die "бэкап неполный (манифест не complete) — снимок лежит в $WORK/backup/$SN, запустите ещё раз"
+	# (warnings — полный снимок с предупреждениями, capsula-jb считает его готовым).
+	# В dry-run снимка нет — там проверять нечего
+	if [ $DRY_RUN = 0 ]; then
+		grep -q '"status" *: *"\(complete\|warnings\)"' "$WORK/backup/$SN/manifest.json" 2>/dev/null \
+			|| die "бэкап неполный (манифест не complete) — снимок лежит в $WORK/backup/$SN, запустите ещё раз"
+	fi
 	# одно переименование: рабочая папка становится папкой бэкапа
 	mv "$WORK" "$BACKUP_DIR"
 	WORKDIR="$BACKUP_DIR"

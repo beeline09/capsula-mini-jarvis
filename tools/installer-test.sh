@@ -122,4 +122,10 @@ BK2="$D/dl/VK-Capsula-Mini-stock-$SN-2027-01-02_2359"
 [ -f "$BK2/backup/$SN/manifest.json" ] && grep -q '"complete"' "$BK2/backup/$SN/manifest.json" || fail "повторный снимок не состоялся: $(ls "$D"/dl 2>/dev/null | tr '\n' ' ')"
 [ -f "$BK2/backup/AAAAAAAAAAAAAAAA/keep-me.bin" ] || fail "чужой полный снимок (положенный руками) удалён"
 grep -q "установлен" "$D/run2.log" || fail "повторный запуск не дошёл до конца"
-echo "установщик (реальный режим, заглушки по контракту): ok — бэкап в папке бэкапа, --ubi передан, прошивка запущена, повтор после неполного снимка"
+# 5. dry-run — режим установки и режим --wifi (сюда переехали из workflow)
+rm -rf "$D/dl"; mkdir -p "$D/dl"
+( cd "$KIT/macos" && KIT_DOWNLOADS="$D/dl" PATH="$D/shim:$PATH" bash ./install.sh --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" --tz Europe/Moscow < /dev/null > "$D/run-dry.log" 2>&1 )
+grep -q "установлен" "$D/run-dry.log" || fail "dry-run установки не дошёл до конца"
+( cd "$KIT/macos" && KIT_DOWNLOADS="$D/dl" PATH="$D/shim:$PATH" bash ./install.sh --wifi --dry-run --yes --ssid "Сеть" --psk "demo-pass-1" < /dev/null > "$D/run-dry-wifi.log" 2>&1 )
+grep -q "alpine-env" "$D/run-dry-wifi.log" || fail "dry-run --wifi не дошёл до alpine-env"
+echo "установщик: ok — реальный режим (бэкап, --ubi, повтор после неполного снимка) и dry-run (установка, --wifi)"
